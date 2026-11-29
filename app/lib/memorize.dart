@@ -35,7 +35,8 @@ class MemorizeController extends ChangeNotifier {
 
   MemorizeController({this.mode = RevealMode.ayah, this.hiding = true});
 
-  PageReveal of(PageLayout page) => _pages.putIfAbsent(page.index, PageReveal.new);
+  PageReveal of(PageLayout page) =>
+      _pages.putIfAbsent(page.index, PageReveal.new);
 
   /// Chunk ids the next tap would reveal (empty when the page is fully shown).
   List<int> nextUnit(PageLayout page) {
@@ -50,7 +51,8 @@ class MemorizeController extends ChangeNotifier {
     return const [];
   }
 
-  bool isComplete(PageLayout page) => of(page).revealed.length == page.chunks.length;
+  bool isComplete(PageLayout page) =>
+      of(page).revealed.length == page.chunks.length;
 
   /// Reveals the next unit; returns false if the page was already complete.
   bool revealNext(PageLayout page) {
@@ -125,24 +127,27 @@ class _MushafPageViewState extends State<MushafPageView> {
           onLongPressStart: (_) => setState(() => _peeking = true),
           onLongPressEnd: (_) => setState(() => _peeking = false),
           onLongPressCancel: () => setState(() => _peeking = false),
-          child: Stack(fit: StackFit.expand, children: [
-            Image.asset(
-              'assets/pages/${widget.page.image}',
-              fit: BoxFit.fill,
-              filterQuality: FilterQuality.medium,
-              gaplessPlayback: true,
-            ),
-            ListenableBuilder(
-              listenable: widget.controller,
-              builder: (context, _) => CustomPaint(
-                painter: _MaskPainter(
-                  page: widget.page,
-                  controller: widget.controller,
-                  peeking: _peeking,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                'assets/pages/${widget.page.image}',
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.medium,
+                gaplessPlayback: true,
+              ),
+              ListenableBuilder(
+                listenable: widget.controller,
+                builder: (context, _) => CustomPaint(
+                  painter: _MaskPainter(
+                    page: widget.page,
+                    controller: widget.controller,
+                    peeking: _peeking,
+                  ),
                 ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );

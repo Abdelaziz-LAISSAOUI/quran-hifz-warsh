@@ -83,7 +83,10 @@ class Mushaf {
       final prev = lines[k - 1], next = lines[k + 1];
       final top = prev != null ? (prev.$2 + v.$1) / 2 : v.$1 - pad;
       final bottom = next != null ? (v.$2 + next.$1) / 2 : v.$2 + pad;
-      cover[k] = (top < v.$1 ? top : v.$1 - pad, bottom > v.$2 ? bottom : v.$2 + pad);
+      cover[k] = (
+        top < v.$1 ? top : v.$1 - pad,
+        bottom > v.$2 ? bottom : v.$2 + pad,
+      );
     });
 
     final ayahs = <Ayah>[];
@@ -94,7 +97,11 @@ class Mushaf {
         final line = s[0] as int;
         final (top, bottom) = cover[line]!;
         final rect = Rect.fromLTRB(
-            (s[1] as num).toDouble(), top, (s[2] as num).toDouble(), bottom);
+          (s[1] as num).toDouble(),
+          top,
+          (s[2] as num).toDouble(),
+          bottom,
+        );
         final c = Chunk(chunks.length, ayahs.length, line, rect);
         chunks.add(c);
         ids.add(c.id);
