@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'layout.dart';
 import 'memorize.dart';
+import 'onboarding.dart';
+import 'settings.dart';
 
 void main() => runApp(const App());
 
@@ -41,12 +43,25 @@ class _LoadingScreenState extends State<LoadingScreen> {
   Future<void> _load() async {
     final results = await Future.wait([Mushaf.load(), SharedPreferences.getInstance()]);
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (_) => ReaderScreen(
-        mushaf: results[0] as Mushaf,
-        prefs: results[1] as SharedPreferences,
-      ),
-    ));
+    final mushaf = results[0] as Mushaf;
+    final prefs = results[1] as SharedPreferences;
+    final nav = Navigator.of(context);
+    void openReader() => nav.pushReplacement(MaterialPageRoute(
+          builder: (_) => ReaderScreen(mushaf: mushaf, prefs: prefs),
+        ));
+    if (prefs.getBool('onboarded') ?? false) {
+      openReader();
+    } else {
+      nav.pushReplacement(MaterialPageRoute(
+        builder: (_) => OnboardingScreen(
+          mushaf: mushaf,
+          onDone: () {
+            prefs.setBool('onboarded', true);
+            openReader();
+          },
+        ),
+      ));
+    }
   }
 
   @override
@@ -137,6 +152,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 widget.prefs.setBool('hiding', _memo.hiding);
               },
             ),
+          ),
+          IconButton(
+            tooltip: 'Settings & help',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => SettingsScreen(mushaf: _mushaf),
+            )),
           ),
         ],
       ),

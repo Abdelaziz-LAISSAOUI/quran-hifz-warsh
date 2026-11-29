@@ -1,0 +1,478 @@
+// Story-style onboarding (tap right/left to move, hold to pause, X to close).
+// Each story shows a live demo on a real mushaf page instead of a picture.
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'layout.dart';
+import 'memorize.dart';
+
+const _bg = Color(0xFF173F2F);
+const _gold = Color(0xFFC9A04E);
+
+/// Demo pages (0-based): Al-Baqarah opening, and Ayat al-Dayn (2:282) which
+/// fills a whole page.
+const _shortPage = 1;
+const _longPage = 47;
+
+class _Story {
+  final String title;
+  final String body;
+  final Duration? duration; // null: stays until the user moves on
+  final Widget Function(Mushaf m, ValueListenable<bool> paused) demo;
+
+  const _Story(this.title, this.body, this.duration, this.demo);
+}
+
+final _stories = <_Story>[
+  _Story(
+    'Hifz',
+    'Memorize and revise the Quran on the pages you know.\n'
+        'Mushaf Al-Shathili · Warsh \'an Nafi\'',
+    const Duration(seconds: 4),
+    (m, p) => const _Welcome(),
+  ),
+  _Story(
+    'Every page starts hidden',
+    'Each block is a piece of a line, with a break wherever a verse ends. '
+        'The shape of the page stays, so your visual memory can do its work.',
+    const Duration(seconds: 6),
+    (m, p) => _PageDemo(mushaf: m, page: _shortPage, paused: p, script: _Script.still),
+  ),
+  _Story(
+    'Recite, then tap',
+    'Recite the highlighted verse from memory, then tap anywhere on the page '
+        'to check yourself. The next verse lights up.',
+    const Duration(seconds: 8),
+    (m, p) => _PageDemo(mushaf: m, page: _shortPage, paused: p, script: _Script.tapAyahs),
+  ),
+  _Story(
+    'Long verse? Go line by line',
+    'Switch to Line mode to reveal one line at a time, even for a verse '
+        'that fills the whole page.',
+    const Duration(seconds: 9),
+    (m, p) => _PageDemo(mushaf: m, page: _longPage, paused: p, script: _Script.tapLines),
+  ),
+  _Story(
+    'Stuck? Hold to peek',
+    'Press and hold to see the whole page. Let go and it hides again, '
+        'and your progress is kept.',
+    const Duration(seconds: 7),
+    (m, p) => _PageDemo(mushaf: m, page: _shortPage, paused: p, script: _Script.peek),
+  ),
+  _Story(
+    'Your tools',
+    'Swipe to turn pages, right to left like a printed mushaf.',
+    const Duration(seconds: 9),
+    (m, p) => const _Tools(),
+  ),
+  _Story(
+    'Your turn',
+    'Tap the page to reveal the start of Al-Baqarah, verse by verse.',
+    null,
+    (m, p) => _PageDemo(mushaf: m, page: _shortPage, paused: p, script: _Script.interactive),
+  ),
+];
+
+class OnboardingScreen extends StatefulWidget {
+  final Mushaf mushaf;
+  final VoidCallback onDone;
+
+  const OnboardingScreen({super.key, required this.mushaf, required this.onDone});
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _progress;
+  final _paused = ValueNotifier(false);
+  int _i = 0;
+
+  _Story get _story => _stories[_i];
+  bool get _isLast => _i == _stories.length - 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _progress = AnimationController(vsync: this)
+      ..addStatusListener((s) {
+        if (s == AnimationStatus.completed && !_isLast) _go(_i + 1);
+      });
+    _start();
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    _paused.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    final d = _story.duration;
+    if (d == null) {
+      _progress.value = 1;
+    } else {
+      _progress.duration = d;
+      _progress.forward(from: 0);
+    }
+  }
+
+  void _go(int i) {
+    if (i < 0) i = 0;
+    if (i >= _stories.length) return;
+    setState(() => _i = i);
+    _start();
+  }
+
+  void _pause(bool p) {
+    _paused.value = p;
+    if (p) {
+      _progress.stop();
+    } else if (_story.duration != null && _progress.value < 1) {
+      _progress.forward();
+    }
+    setState(() {});
+  }
+
+  void _tap(TapUpDetails d) {
+    final w = MediaQuery.sizeOf(context).width;
+    if (d.globalPosition.dx < w / 3) {
+      _go(_i - 1);
+    } else if (!_isLast) {
+      _go(_i + 1);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paused = _paused.value;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: _bg,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: _tap,
+          onLongPressStart: (_) => _pause(true),
+          onLongPressEnd: (_) => _pause(false),
+          onLongPressCancel: () => _pause(false),
+          child: SafeArea(
+            child: Column(children: [
+              // chrome fades out while holding, like stories
+              AnimatedOpacity(
+                opacity: paused ? 0 : 1,
+                duration: const Duration(milliseconds: 150),
+                child: _header(),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                  child: KeyedSubtree(
+                    key: ValueKey(_i), // restart the demo on each visit
+                    child: _story.demo(widget.mushaf, _paused),
+                  ),
+                ),
+              ),
+              AnimatedOpacity(
+                opacity: paused ? 0 : 1,
+                duration: const Duration(milliseconds: 150),
+                child: _caption(),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header() => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+        child: Row(children: [
+          for (var k = 0; k < _stories.length; k++)
+            Expanded(
+              child: Container(
+                height: 3,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+                child: k < _i
+                    ? const _Bar(1)
+                    : k == _i
+                        ? AnimatedBuilder(
+                            animation: _progress,
+                            builder: (_, _) => _Bar(_progress.value),
+                          )
+                        : null,
+              ),
+            ),
+          IconButton(
+            tooltip: 'Close',
+            color: Colors.white,
+            icon: const Icon(Icons.close),
+            onPressed: widget.onDone,
+          ),
+        ]),
+      );
+
+  Widget _caption() => Padding(
+        padding: const EdgeInsets.fromLTRB(28, 16, 28, 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_story.title,
+              style: const TextStyle(
+                  color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text(_story.body,
+              style: const TextStyle(color: Colors.white70, fontSize: 16, height: 1.4)),
+          if (_i == 0) ...[
+            const SizedBox(height: 16),
+            const Text('Tap to continue  ›',
+                style: TextStyle(color: _gold, fontSize: 15, fontWeight: FontWeight.w600)),
+          ],
+          if (_isLast) ...[
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _gold,
+                  foregroundColor: _bg,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: widget.onDone,
+                child: const Text('Start memorizing',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ],
+        ]),
+      );
+}
+
+class _Bar extends StatelessWidget {
+  final double value;
+
+  const _Bar(this.value);
+
+  @override
+  Widget build(BuildContext context) => FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: value,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      );
+}
+
+class _Welcome extends StatelessWidget {
+  const _Welcome();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(48),
+          child: Image.asset('assets/logo.png', width: 200, height: 200),
+        ),
+      );
+}
+
+class _Tools extends StatelessWidget {
+  const _Tools();
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (Icons.undo, 'Undo the last reveal'),
+      (Icons.restart_alt, 'Hide the page again'),
+      (Icons.done_all, 'Show the whole page'),
+      (Icons.visibility_off, 'Switch between memorizing and plain reading'),
+      (Icons.menu_book_outlined, 'Jump to any surah'),
+    ];
+    return Center(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final (icon, text) in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white12,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: Colors.white),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(text,
+                    style: const TextStyle(color: Colors.white, fontSize: 16)),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+enum _Script { still, tapAyahs, tapLines, peek, interactive }
+
+/// A real mushaf page that plays a scripted demo (or is interactive).
+class _PageDemo extends StatefulWidget {
+  final Mushaf mushaf;
+  final int page;
+  final ValueListenable<bool> paused;
+  final _Script script;
+
+  const _PageDemo({
+    required this.mushaf,
+    required this.page,
+    required this.paused,
+    required this.script,
+  });
+
+  @override
+  State<_PageDemo> createState() => _PageDemoState();
+}
+
+class _PageDemoState extends State<_PageDemo> {
+  late final MemorizeController _memo;
+  Timer? _timer;
+  int _tick = 0;
+  Offset? _finger; // normalized position of the demo finger
+  bool _holding = false;
+
+  PageLayout get _page => widget.mushaf.pages[widget.page];
+
+  @override
+  void initState() {
+    super.initState();
+    _memo = MemorizeController(
+      mode: widget.script == _Script.tapLines ? RevealMode.line : RevealMode.ayah,
+    );
+    final step = switch (widget.script) {
+      _Script.tapLines => 450,
+      _Script.peek => 500,
+      _ => 1100,
+    };
+    if (widget.script != _Script.still && widget.script != _Script.interactive) {
+      _timer = Timer.periodic(Duration(milliseconds: step), (_) => _step());
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _memo.dispose();
+    super.dispose();
+  }
+
+  void _step() {
+    if (widget.paused.value) return;
+    _tick++;
+    switch (widget.script) {
+      case _Script.tapAyahs:
+      case _Script.tapLines:
+        final next = _memo.nextUnit(_page);
+        if (next.isEmpty) {
+          _memo.hideAll(_page); // loop
+          setState(() => _finger = null);
+          return;
+        }
+        setState(() => _finger = _page.chunks[next.first].rect.center);
+        _memo.revealNext(_page);
+        if (widget.script == _Script.tapAyahs) {
+          Timer(const Duration(milliseconds: 350), () {
+            if (mounted) setState(() => _finger = null);
+          });
+        }
+      case _Script.peek:
+        // 2 ticks hidden, 4 ticks holding (page visible), repeat
+        final phase = _tick % 6;
+        final hold = phase >= 2;
+        if (hold != _holding) {
+          setState(() {
+            _holding = hold;
+            _finger = hold ? const Offset(.5, .55) : null;
+          });
+          _memo.setHiding(!hold);
+        }
+      case _Script.still:
+      case _Script.interactive:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final page = AspectRatio(
+      aspectRatio: widget.mushaf.aspect,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 24)],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: LayoutBuilder(
+            builder: (context, box) => Stack(children: [
+              Positioned.fill(
+                child: MushafPageView(
+                  mushaf: widget.mushaf,
+                  page: _page,
+                  controller: _memo,
+                  onPageComplete: () => _memo.hideAll(_page),
+                ),
+              ),
+              if (_finger != null)
+                Positioned(
+                  left: _finger!.dx * box.maxWidth - 22,
+                  top: _finger!.dy * box.maxHeight - 22,
+                  child: _Finger(holding: _holding),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    return Center(
+      child: widget.script == _Script.interactive ? page : IgnorePointer(child: page),
+    );
+  }
+}
+
+class _Finger extends StatelessWidget {
+  final bool holding;
+
+  const _Finger({required this.holding});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        key: ValueKey(holding),
+        tween: Tween(begin: .6, end: 1),
+        duration: const Duration(milliseconds: 250),
+        builder: (_, t, _) => Transform.scale(
+          scale: t,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: (holding ? _gold : _bg).withValues(alpha: .35),
+              border: Border.all(color: holding ? _gold : _bg, width: 2),
+            ),
+          ),
+        ),
+      );
+}

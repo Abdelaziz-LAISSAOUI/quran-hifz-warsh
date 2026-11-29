@@ -13,6 +13,10 @@ app/            Flutter app (Android)
   lib/layout.dart     page / ayah / chunk model, loads assets/layout.json
   lib/memorize.dart   hide-reveal logic + page widget with the mask painter
   lib/main.dart       reader screen, controls, surah index
+  lib/onboarding.dart story-style intro with live demos (first launch; replay in Settings)
+  lib/settings.dart   settings & help, about
+  tool/logo_painter.dart  the logo, drawn in code
+  tool/gen_icons_test.dart  renders it to launcher icons + assets/logo.png + docs/logo.png
   assets/             generated: layout.json + 606 page scans (do not edit)
 tools/build_data.py   builds data/layout.json and copies assets into the app
 source/               upstream data (git clones, not ours)
@@ -45,6 +49,7 @@ cd app
 flutter test
 flutter run                     # phone connected with USB debugging
 flutter build apk --split-per-abi
+flutter test tool/gen_icons_test.dart   # regenerate logo / launcher icons
 ```
 
 ## How memorize mode works

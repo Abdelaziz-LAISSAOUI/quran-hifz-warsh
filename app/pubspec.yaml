@@ -61,6 +61,7 @@ flutter:
 
   assets:
     - assets/layout.json
+    - assets/logo.png
     - assets/pages/
 
   # To add assets to your application, add an assets section, like this:
