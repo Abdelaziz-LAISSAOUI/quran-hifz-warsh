@@ -1,0 +1,5 @@
+source/
+tools/.venv/
+app/assets/pages/
+__pycache__/
+app/android/build/
