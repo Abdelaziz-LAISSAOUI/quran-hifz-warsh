@@ -95,12 +95,16 @@ class MushafPageView extends StatefulWidget {
   final MemorizeController controller;
   final VoidCallback onPageComplete;
 
+  /// Called on every tap, before the reveal logic (e.g. to wake overlays).
+  final VoidCallback? onTap;
+
   const MushafPageView({
     super.key,
     required this.mushaf,
     required this.page,
     required this.controller,
     required this.onPageComplete,
+    this.onTap,
   });
 
   @override
@@ -111,6 +115,7 @@ class _MushafPageViewState extends State<MushafPageView> {
   bool _peeking = false;
 
   void _tap() {
+    widget.onTap?.call();
     final c = widget.controller;
     if (!c.hiding) return;
     if (!c.revealNext(widget.page)) widget.onPageComplete();

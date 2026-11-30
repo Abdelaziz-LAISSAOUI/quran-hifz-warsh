@@ -41,6 +41,17 @@ class S {
   String get undo => _t('Undo', 'تراجع');
   String get hideAll => _t('Hide all', 'إخفاء الكل');
   String get showAll => _t('Show all', 'إظهار الكل');
+  String get fullscreen => _t('Full screen', 'ملء الشاشة');
+  String get exitFullscreen => _t('Exit full screen', 'الخروج من ملء الشاشة');
+  String fullscreenHint(bool memorizing) => memorizing
+      ? _t(
+          'Tap to reveal · Hold to peek · Back to exit',
+          'اضغط للكشف · اضغط مطوَّلًا لتلقي نظرة · زر الرجوع للخروج',
+        )
+      : _t(
+          'Swipe to turn pages · Back to exit',
+          'اسحب لتقليب الصفحات · زر الرجوع للخروج',
+        );
 
   // surah index
   String get surahs => _t('Surahs', 'السور');
@@ -115,6 +126,8 @@ class S {
     'Switch between memorizing and plain reading',
     'التبديل بين وضع الحفظ والقراءة',
   );
+  String get toolFullscreen =>
+      _t('Full screen: just you and the page', 'ملء الشاشة: أنت والصفحة فقط');
   String get toolIndex => _t('Jump to any surah', 'الانتقال إلى أي سورة');
   String get tryTitle => _t('Your turn', 'دورك الآن');
   String get tryBody => _t(

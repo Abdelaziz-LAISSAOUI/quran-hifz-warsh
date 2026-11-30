@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -104,6 +107,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
   late final MemorizeController _memo;
   late int _page;
 
+  // Full screen: no app bar, no controls, system bars hidden. A small pill
+  // (page, undo, exit) floats below the page and fades when idle.
+  bool _fullscreen = false;
+  bool _pillAwake = true;
+  bool _showHint = false;
+  Timer? _pillTimer;
+
   Mushaf get _mushaf => widget.mushaf;
   PageLayout get _current => _mushaf.pages[_page];
 
@@ -123,6 +133,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   void dispose() {
+    _pillTimer?.cancel();
+    if (_fullscreen) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
     _pager.dispose();
     _memo.dispose();
     super.dispose();
@@ -131,6 +145,37 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void _onPageChanged(int p) {
     setState(() => _page = p);
     widget.prefs.setInt('page', p);
+    if (_fullscreen) _wakePill();
+  }
+
+  void _setFullscreen(bool on) {
+    SystemChrome.setEnabledSystemUIMode(
+      on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+    );
+    setState(() => _fullscreen = on);
+    if (!on) {
+      _pillTimer?.cancel();
+      return;
+    }
+    // Explain the gestures the first time only.
+    final firstTime = !(widget.prefs.getBool('fullscreenHint') ?? false);
+    if (firstTime) widget.prefs.setBool('fullscreenHint', true);
+    _showHint = firstTime;
+    _wakePill(seconds: firstTime ? 6 : 3);
+  }
+
+  /// Shows the pill at full opacity, then lets it fade after a few seconds.
+  void _wakePill({int seconds = 3}) {
+    _pillTimer?.cancel();
+    if (!_pillAwake) setState(() => _pillAwake = true);
+    _pillTimer = Timer(Duration(seconds: seconds), () {
+      if (mounted) {
+        setState(() {
+          _pillAwake = false;
+          _showHint = false;
+        });
+      }
+    });
   }
 
   void _goTo(int p) => _pager.jumpToPage(p);
@@ -158,76 +203,197 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final surah = _mushaf.surahOf(_current);
     final t = S.of(context);
     // The reader keeps the same layout in every language: only labels change.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          title: InkWell(
-            onTap: _openIndex,
-            child: Text(
-              '${surah.nameAr}  ·  ${_current.number}',
-              style: const TextStyle(fontSize: 18),
+    return PopScope(
+      // Back leaves full screen first instead of closing the app.
+      canPop: !_fullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _fullscreen) _setFullscreen(false);
+      },
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Scaffold(
+          backgroundColor: _fullscreen ? Colors.white : null,
+          appBar: _fullscreen
+              ? null
+              : AppBar(
+                  backgroundColor: Colors.transparent,
+                  title: InkWell(
+                    onTap: _openIndex,
+                    child: Text(
+                      '${surah.nameAr}  ·  ${_current.number}',
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                  ),
+                  actions: [
+                    // Added first: actions are right-aligned, so the existing
+                    // buttons keep their positions.
+                    IconButton(
+                      tooltip: t.fullscreen,
+                      icon: const Icon(Icons.fullscreen),
+                      onPressed: () => _setFullscreen(true),
+                    ),
+                    IconButton(
+                      tooltip: t.surahIndex,
+                      icon: const Icon(Icons.menu_book_outlined),
+                      onPressed: _openIndex,
+                    ),
+                    ListenableBuilder(
+                      listenable: _memo,
+                      builder: (context, _) => IconButton(
+                        tooltip: _memo.hiding ? t.readingMode : t.memorizeMode,
+                        icon: Icon(
+                          _memo.hiding
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
+                        onPressed: () {
+                          _memo.setHiding(!_memo.hiding);
+                          widget.prefs.setBool('hiding', _memo.hiding);
+                        },
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: t.settings,
+                      icon: const Icon(Icons.settings_outlined),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => SettingsScreen(mushaf: _mushaf),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+          body: SafeArea(
+            top: !_fullscreen,
+            bottom: !_fullscreen,
+            // Same tree in both modes so the PageView keeps its state.
+            child: Column(
+              children: [
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: PageView.builder(
+                          controller: _pager,
+                          reverse: true, // right-to-left like a printed mushaf
+                          itemCount: _mushaf.pages.length,
+                          onPageChanged: _onPageChanged,
+                          itemBuilder: (context, i) => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: MushafPageView(
+                              mushaf: _mushaf,
+                              page: _mushaf.pages[i],
+                              controller: _memo,
+                              onPageComplete: _nextPage,
+                              // in reading mode a tap brings the pill back
+                              onTap: _fullscreen && !_memo.hiding
+                                  ? _wakePill
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_fullscreen)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 16 + MediaQuery.paddingOf(context).bottom,
+                          child: Center(child: _pill(t, surah)),
+                        ),
+                    ],
+                  ),
+                ),
+                if (!_fullscreen)
+                  ListenableBuilder(
+                    listenable: _memo,
+                    builder: (context, _) =>
+                        _memo.hiding ? _controls(t) : const SizedBox(height: 8),
+                  ),
+              ],
             ),
           ),
-          actions: [
-            IconButton(
-              tooltip: t.surahIndex,
-              icon: const Icon(Icons.menu_book_outlined),
-              onPressed: _openIndex,
-            ),
-            ListenableBuilder(
-              listenable: _memo,
-              builder: (context, _) => IconButton(
-                tooltip: _memo.hiding ? t.readingMode : t.memorizeMode,
-                icon: Icon(
-                  _memo.hiding ? Icons.visibility_off : Icons.visibility,
-                ),
-                onPressed: () {
-                  _memo.setHiding(!_memo.hiding);
-                  widget.prefs.setBool('hiding', _memo.hiding);
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(S t, Surah surah) {
+    const fg = Colors.white;
+    return AnimatedOpacity(
+      opacity: _pillAwake ? 1 : .3,
+      duration: const Duration(milliseconds: 400),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            child: _showHint
+                ? Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .75),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      t.fullscreenHint(_memo.hiding),
+                      textAlign: TextAlign.center,
+                      textDirection: t.ar
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
+                      style: const TextStyle(color: fg, fontSize: 13),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          Material(
+            color: Colors.black.withValues(alpha: .6),
+            shape: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: ListenableBuilder(
+                listenable: _memo,
+                builder: (context, _) {
+                  final page = _current;
+                  final shown = _memo.of(page).revealed.length;
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_memo.hiding)
+                        IconButton(
+                          tooltip: t.undo,
+                          color: fg,
+                          disabledColor: Colors.white38,
+                          icon: const Icon(Icons.undo),
+                          onPressed: shown == 0
+                              ? null
+                              : () {
+                                  _memo.undo(page);
+                                  _wakePill();
+                                },
+                        )
+                      else
+                        const SizedBox(width: 12),
+                      Text(
+                        '${surah.nameAr}  ·  ${page.number}',
+                        style: const TextStyle(color: fg, fontSize: 15),
+                      ),
+                      IconButton(
+                        tooltip: t.exitFullscreen,
+                        color: fg,
+                        icon: const Icon(Icons.fullscreen_exit),
+                        onPressed: () => _setFullscreen(false),
+                      ),
+                    ],
+                  );
                 },
               ),
             ),
-            IconButton(
-              tooltip: t.settings,
-              icon: const Icon(Icons.settings_outlined),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => SettingsScreen(mushaf: _mushaf),
-                ),
-              ),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: PageView.builder(
-                  controller: _pager,
-                  reverse: true, // right-to-left like a printed mushaf
-                  itemCount: _mushaf.pages.length,
-                  onPageChanged: _onPageChanged,
-                  itemBuilder: (context, i) => Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: MushafPageView(
-                      mushaf: _mushaf,
-                      page: _mushaf.pages[i],
-                      controller: _memo,
-                      onPageComplete: _nextPage,
-                    ),
-                  ),
-                ),
-              ),
-              ListenableBuilder(
-                listenable: _memo,
-                builder: (context, _) =>
-                    _memo.hiding ? _controls(t) : const SizedBox(height: 8),
-              ),
-            ],
           ),
-        ),
+        ],
       ),
     );
   }

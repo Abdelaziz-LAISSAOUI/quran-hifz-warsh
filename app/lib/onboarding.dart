@@ -351,6 +351,7 @@ class _Tools extends StatelessWidget {
       (Icons.done_all, t.toolShow),
       (Icons.visibility_off, t.toolEye),
       (Icons.menu_book_outlined, t.toolIndex),
+      (Icons.fullscreen, t.toolFullscreen),
     ];
     return Center(
       child: Column(
