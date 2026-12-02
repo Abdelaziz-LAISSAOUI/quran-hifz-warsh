@@ -11,4 +11,5 @@ done
   https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranwarsh.json
 [ -x .venv/bin/python ] || uv venv -q --python 3.12 .venv
 uv pip install -q --python .venv/bin/python onnxruntime numpy faster-whisper quran-transcript levenshtein
+mkdir -p ../../app/assets/models && cp vendor/onnx/model-int8.onnx ../../app/assets/models/tajweed-v2-int8.onnx
 echo "ready: .venv/bin/python record.py --list"

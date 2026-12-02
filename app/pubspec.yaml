@@ -37,7 +37,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
-
+  record: ^7.2.0
+  fftea: ^1.5.0+1
+  flutter_onnxruntime: ^1.10.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -64,6 +66,8 @@ flutter:
     - assets/layout.json
     - assets/logo.png
     - assets/pages/
+    - assets/reference-warsh.json
+    - assets/models/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

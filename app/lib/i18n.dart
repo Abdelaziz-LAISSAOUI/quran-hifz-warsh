@@ -53,6 +53,42 @@ class S {
           'اسحب لتقليب الصفحات · زر الرجوع للخروج',
         );
 
+  // recite to reveal
+  String get recite => _t('Recite to reveal', 'اقرأ لتكشف');
+  String reciteTitle(String surah, int ayah) =>
+      _t('$surah · ayah $ayah', '$surah · الآية $ayah');
+  String get recitePreparing => _t('Getting ready…', 'جارٍ التحضير…');
+  String get reciteListening =>
+      _t('Listening… recite the ayah', 'أستمع… اقرأ الآية');
+  String get phoneMic => _t('Phone microphone', 'ميكروفون الهاتف');
+  String get reciteDone => _t('Done', 'انتهيت');
+  String get reciteChecking => _t('Checking…', 'جارٍ التحقق…');
+  String get recitePassed => _t('Well done!', 'أحسنت!');
+  String get reciteMissed =>
+      _t('These words were missed or changed:', 'هذه الكلمات فاتتك أو تغيّرت:');
+  String reciteNotRight(int accuracy) => _t(
+    'Not quite: $accuracy% matched. Try again.',
+    'ليست صحيحة تمامًا: تطابق $accuracy٪. حاول مرة أخرى.',
+  );
+  String get reciteShowAyah => _t('Show the ayah', 'أظهر الآية');
+  String get tryAgain => _t('Try again', 'حاول مجددًا');
+  String get reciteNothingHeard => _t(
+    'I couldn\'t hear a recitation. Check the microphone and try again.',
+    'لم أسمع قراءة. تحقق من الميكروفون وحاول مجددًا.',
+  );
+  String get reciteNoPermission => _t(
+    'Microphone access is needed to listen to your recitation.',
+    'يلزم إذن الميكروفون للاستماع إلى قراءتك.',
+  );
+  String get reciteModelError => _t(
+    'The recitation model could not be loaded.',
+    'تعذّر تحميل نموذج التحقق من القراءة.',
+  );
+  String get reciteNoReference => _t(
+    'This ayah can\'t be checked yet.',
+    'لا يمكن التحقق من هذه الآية بعد.',
+  );
+
   // surah index
   String get surahs => _t('Surahs', 'السور');
   String surahInfo(Surah s) =>

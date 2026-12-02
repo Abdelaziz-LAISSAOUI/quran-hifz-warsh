@@ -63,6 +63,19 @@ class MemorizeController extends ChangeNotifier {
     return true;
   }
 
+  /// The ayah the next unit belongs to (null when the page is fully shown).
+  int? nextAyahIndex(PageLayout page) {
+    final ids = nextUnit(page);
+    if (ids.isEmpty) return null;
+    return page.chunks.firstWhere((c) => c.id == ids.first).ayahIndex;
+  }
+
+  /// Reveals every remaining chunk of one ayah, as a single undo step.
+  void revealAyah(PageLayout page, int ayahIndex) {
+    of(page)._apply(page.ayahs[ayahIndex].chunkIds);
+    notifyListeners();
+  }
+
   void undo(PageLayout page) {
     if (of(page).undo()) notifyListeners();
   }

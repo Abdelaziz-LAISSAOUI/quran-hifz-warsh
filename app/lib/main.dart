@@ -8,6 +8,7 @@ import 'i18n.dart';
 import 'layout.dart';
 import 'memorize.dart';
 import 'onboarding.dart';
+import 'recite/recite_sheet.dart';
 import 'settings.dart';
 
 Future<void> main() async {
@@ -179,6 +180,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   void _goTo(int p) => _pager.jumpToPage(p);
+
+  /// Listen to the highlighted ayah; reveal it when the words are right.
+  Future<void> _recite() async {
+    final page = _current;
+    final index = _memo.nextAyahIndex(page);
+    if (index == null) return;
+    final ayah = page.ayahs[index];
+    final name = _mushaf.surahs[ayah.surah - 1].nameAr;
+    final outcome = await showReciteSheet(
+      context,
+      surah: ayah.surah,
+      ayah: ayah.number,
+      title: S.of(context).reciteTitle(name, ayah.number),
+    );
+    if (outcome != null && mounted) _memo.revealAyah(page, index);
+    if (_fullscreen) _wakePill();
+  }
 
   void _nextPage() {
     if (_page + 1 < _mushaf.pages.length) {
@@ -381,6 +399,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         '${surah.nameAr}  ·  ${page.number}',
                         style: const TextStyle(color: fg, fontSize: 15),
                       ),
+                      if (_memo.hiding)
+                        IconButton(
+                          tooltip: t.recite,
+                          color: fg,
+                          disabledColor: Colors.white38,
+                          icon: const Icon(Icons.mic),
+                          onPressed: _memo.isComplete(page) ? null : _recite,
+                        ),
                       IconButton(
                         tooltip: t.exitFullscreen,
                         color: fg,
@@ -418,6 +444,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
             },
           ),
           const Spacer(),
+          IconButton.filledTonal(
+            tooltip: t.recite,
+            icon: const Icon(Icons.mic),
+            onPressed: _memo.isComplete(page) ? null : _recite,
+          ),
           IconButton(
             tooltip: t.undo,
             icon: const Icon(Icons.undo),
