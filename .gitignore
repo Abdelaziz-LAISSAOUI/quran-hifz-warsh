@@ -3,3 +3,8 @@ tools/.venv/
 app/assets/pages/
 __pycache__/
 app/android/build/
+spike/tajweed/.venv/
+spike/tajweed/vendor/
+spike/tajweed/text/
+spike/tajweed/samples/
+spike/tajweed/recordings/
