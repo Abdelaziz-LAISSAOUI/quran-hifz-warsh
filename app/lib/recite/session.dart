@@ -3,9 +3,10 @@
 //
 // The audio since the last pause is checked at every breath, and every few
 // seconds during a long stretch without one; what the model hears is
-// followed word by word (follow.dart). A wrong word either stops the session
-// on it, showing the right word, or is marked in red as the recitation goes
-// on (the reciter's choice, stopOnMistake).
+// followed word by word (follow.dart). With detectMistakes on, a wrong word
+// (as strict as the reciter chose) either stops the session on it, showing
+// the right word, or is marked in red as the recitation goes on
+// (stopOnMistake). Off, lines just open as they are recited.
 
 import 'dart:async';
 
@@ -20,7 +21,17 @@ import 'model.dart';
 import 'recorder.dart';
 import 'reference.dart';
 
-/// Stop on a mistake (true) or mark it and go on; saved by main.dart.
+export 'follow.dart' show Strictness;
+
+// Reciter's choices, saved by main.dart.
+
+/// Point out wrong words (false: recite to reveal only).
+final detectMistakes = ValueNotifier<bool>(true);
+
+/// How wrong a word must be to count as a mistake.
+final mistakeStrictness = ValueNotifier<Strictness>(Strictness.lenient);
+
+/// Stop on a mistake (true) or mark it and go on.
 final stopOnMistake = ValueNotifier<bool>(true);
 
 /// The model and the reference, loaded once on first use.
@@ -248,7 +259,15 @@ class ReciteSession extends ChangeNotifier {
       if (ref == null) continue;
       for (var w = a == _ayahIndex ? _word : 0; w < ref.words.length; w++) {
         final (s, e) = ref.script.isEmpty ? (0, 0) : ref.spans[w];
-        out.add(ExpectedWord(a, w, ref.words[w], ref.script.substring(s, e)));
+        out.add(
+          ExpectedWord(
+            a,
+            w,
+            ref.words[w],
+            ref.script.substring(s, e),
+            ayahEnd: w == ref.words.length - 1,
+          ),
+        );
         symbols += e - s;
         if (symbols > maxSymbols) return out;
       }
@@ -302,21 +321,25 @@ class ReciteSession extends ChangeNotifier {
     if (generation != _generation || state != ReciteState.listening) return;
     // what was heard is a few seconds long: look a bit further than that
     final expected = _expected(maxSymbols: heard.script.length * 2 + 60);
+    final detect = detectMistakes.value;
     final r = follow(
       expected,
-      HeardScript(heard.script, heard.times),
+      HeardScript(heard.script, heard.times, heard.probs),
       atPause: atPause,
+      strictness: mistakeStrictness.value,
     );
     debugPrint(
       'recite: ${(audio.length / sampleRate).toStringAsFixed(1)} s '
       'in ${sw.elapsedMilliseconds} ms, pause=$atPause, '
       'settled ${r.settled}/${expected.length}, errors ${r.errors}, '
-      'mistakes ${r.mistakes}',
+      'weights ${[for (final w in r.weights) w.toStringAsFixed(2)]}, '
+      '${mistakeStrictness.value.name} mistakes ${r.mistakes}',
     );
 
     final page = _page!;
     final stops = stopOnMistake.value;
-    final firstMistake = r.mistakes.isEmpty ? null : r.mistakes.first;
+    final mistakes = detect ? r.mistakes : const <int>[];
+    final firstMistake = mistakes.isEmpty ? null : mistakes.first;
 
     if (firstMistake != null && stops) {
       // show what was said right, then stop on the wrong word
@@ -342,7 +365,7 @@ class ReciteSession extends ChangeNotifier {
       return;
     }
 
-    for (final m in r.mistakes) {
+    for (final m in mistakes) {
       _markMistake(expected[m]);
     }
     _revealUpTo(expected, r.settled);

@@ -21,6 +21,15 @@ Future<void> main() async {
   stopOnMistake.addListener(
     () => prefs.setBool('stopOnMistake', stopOnMistake.value),
   );
+  detectMistakes.value = prefs.getBool('detectMistakes') ?? true;
+  detectMistakes.addListener(
+    () => prefs.setBool('detectMistakes', detectMistakes.value),
+  );
+  final strictness = prefs.getInt('mistakeStrictness') ?? 0;
+  mistakeStrictness.value = Strictness.values[strictness.clamp(0, 2)];
+  mistakeStrictness.addListener(
+    () => prefs.setInt('mistakeStrictness', mistakeStrictness.value.index),
+  );
   runApp(const App());
 }
 

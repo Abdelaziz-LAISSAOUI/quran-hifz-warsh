@@ -69,6 +69,7 @@ void main() {
           w,
           a.words[w],
           a.script.substring(a.spans[w].$1, a.spans[w].$2),
+          ayahEnd: w == a.words.length - 1,
         ),
     ];
     final expected = [...wordsOf(a24, 0), ...wordsOf(a25, 1)];
@@ -160,6 +161,80 @@ void main() {
       expect(cut, lessThan((end4 + 1) * 0.05));
       expect(follow(expected, said(a24.script), atPause: true).cutAt,
           double.infinity);
+    });
+
+    group('strictness', () {
+      // word 9 (وَبِلَااخِرَتِ), mid-ayah: change harakat in it
+      final (s9, e9) = a24.spans[9];
+      final w9 = a24.script.substring(s9, e9);
+      String withWord9(String w) =>
+          a24.script.substring(0, s9) + w + a24.script.substring(e9);
+      String swapVowels(String w, int count) {
+        const vowels = {'َ': 'ُ', 'ِ': 'َ', 'ُ': 'ِ'};
+        final b = StringBuffer();
+        var left = count;
+        for (final c in w.split('')) {
+          if (left > 0 && vowels.containsKey(c)) {
+            b.write(vowels[c]);
+            left--;
+          } else {
+            b.write(c);
+          }
+        }
+        return b.toString();
+      }
+
+      List<int> mistakes(String h, Strictness s, {List<double>? probs}) =>
+          follow(
+            expected,
+            HeardScript(
+              h,
+              [for (var k = 0; k < h.length; k++) k * 0.05],
+              probs,
+            ),
+            atPause: true,
+            strictness: s,
+          ).mistakes;
+
+      test('one changed harakah: only strict', () {
+        final h = withWord9(swapVowels(w9, 1));
+        expect(mistakes(h, Strictness.lenient), isEmpty);
+        expect(mistakes(h, Strictness.balanced), isEmpty);
+        expect(mistakes(h, Strictness.strict), [9]);
+      });
+
+      test('two changed harakat (kataba / kutiba): balanced and strict', () {
+        final h = withWord9(swapVowels(w9, 2));
+        expect(mistakes(h, Strictness.lenient), isEmpty);
+        expect(mistakes(h, Strictness.balanced), [9]);
+        expect(mistakes(h, Strictness.strict), [9]);
+      });
+
+      test('a sound the model was unsure of is forgiven', () {
+        final h = withWord9(swapVowels(w9, 1));
+        final sure = [for (var k = 0; k < h.length; k++) 0.98];
+        final unsure = [...sure];
+        // the changed harakah is the first one that differs
+        for (var k = 0; k < h.length; k++) {
+          if (h[k] != a24.script[k]) {
+            unsure[k] = 0.4;
+            break;
+          }
+        }
+        expect(mistakes(h, Strictness.strict, probs: sure), [9]);
+        expect(mistakes(h, Strictness.strict, probs: unsure), isEmpty);
+      });
+
+      test('an added wa: balanced and strict', () {
+        final h = withWord9('وَ$w9');
+        expect(mistakes(h, Strictness.balanced), isNotEmpty);
+        expect(mistakes(h, Strictness.strict), isNotEmpty);
+      });
+
+      test('the ending of the ayah at a pause is forgiven, even strict', () {
+        final h = a24.script.substring(0, a24.script.length - 2);
+        expect(mistakes(h, Strictness.strict), isEmpty);
+      });
     });
 
     test('nothing heard settles nothing', () {

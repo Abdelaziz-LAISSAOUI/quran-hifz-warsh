@@ -80,6 +80,33 @@ class S {
   );
 
   // settings: recitation
+  String get detectMistakes => _t('Detect mistakes', 'اكتشاف الأخطاء');
+  String get detectMistakesOn => _t(
+    'Wrong words are pointed out as you recite.',
+    'تُنبَّه إلى الكلمات الخاطئة أثناء القراءة.',
+  );
+  String get detectMistakesOff => _t(
+    'Lines only open as you recite them; nothing is pointed out.',
+    'تنكشف الأسطر فقط عند قراءتها، دون تنبيه إلى الأخطاء.',
+  );
+  String get strictness => _t('How strict', 'درجة الدقة');
+  String get strictLenient => _t('Lenient', 'متساهل');
+  String get strictBalanced => _t('Balanced', 'متوسط');
+  String get strictStrict => _t('Strict', 'دقيق');
+  String strictnessSub(int level) => switch (level) {
+    0 => _t(
+      'Only a skipped or clearly changed word.',
+      'فقط كلمة متروكة أو متغيرة بوضوح.',
+    ),
+    1 => _t(
+      'Also two changed harakat (kataba / kutiba), a dropped letter or an added wa.',
+      'وأيضًا تغيير حركتين (كَتَبَ / كُتِبَ)، أو حرف ساقط، أو واو زائدة.',
+    ),
+    _ => _t(
+      'Even a single harakah. May sometimes stop you when you were right.',
+      'حتى حركة واحدة. قد يوقفك أحيانًا وأنت مصيب.',
+    ),
+  };
   String get onMistake =>
       _t('When I make a mistake reciting', 'عند الخطأ في القراءة');
   String get onMistakeStop => _t('Stop and show me', 'توقف وأرني الصواب');

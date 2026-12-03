@@ -8,8 +8,11 @@
 // judged when the recitation goes on) is left out, at a small cost per
 // symbol, less than an edit.
 //
-// Like compare.dart this judges memorization, not tajweed: repeated symbols
-// are collapsed first, so madd lengths don't count.
+// This judges memorization, not tajweed: repeated symbols are collapsed
+// first, so madd lengths don't count. How wrong a word must be to count as a
+// mistake is the reciter's choice (Strictness): each edit weighs as much as
+// the model was sure of what it heard, so a sound it barely made out counts
+// little, and the end of a word before a pause (waqf) is forgiven.
 
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -26,16 +29,44 @@ class ExpectedWord {
   /// The phonetic script the model writes for it (may be empty).
   final String script;
 
-  const ExpectedWord(this.ayahIndex, this.word, this.text, this.script);
+  /// The last word of its ayah: its ending may be said as at a pause.
+  final bool ayahEnd;
+
+  const ExpectedWord(
+    this.ayahIndex,
+    this.word,
+    this.text,
+    this.script, {
+    this.ayahEnd = false,
+  });
 }
 
-/// What was heard: one symbol per code unit, with the time each was said.
+/// What was heard: one symbol per code unit, with the time each was said
+/// and how sure the model was of it (0..1; 1 when not known).
 class HeardScript {
   final String script;
   final List<double> times;
+  final List<double>? probs;
 
-  const HeardScript(this.script, this.times);
+  const HeardScript(this.script, this.times, [this.probs]);
 }
+
+/// How wrong a word must be to count as a mistake.
+enum Strictness {
+  /// Half the word or more (at least 2 edits): a skipped or changed word.
+  lenient,
+
+  /// About two sounds the model is sure of: a changed harakah pair
+  /// (kataba / kutiba), a dropped letter, an added wa.
+  balanced,
+
+  /// One sound the model is sure of: a single harakah.
+  strict,
+}
+
+/// An edit where the model heard nothing, so no confidence: this much.
+const _deletionWeight = 0.7;
+const _pauseGap = 0.4; // s of silence after a word: said as at a pause
 
 class FollowResult {
   /// The first [settled] expected words are done: said, and not about to
@@ -45,23 +76,38 @@ class FollowResult {
   /// The settled words said wrong (missed, changed or skipped), in order.
   final List<int> mistakes;
 
-  /// Errors charged to each settled word (for logs and tuning).
+  /// Errors charged to each settled word, and their weight once the pausal
+  /// ending is forgiven (for logs and tuning).
   final List<int> errors;
+  final List<double> weights;
 
   /// Where the audio can be cut so it starts after the settled words, in
   /// seconds; null when nothing is settled, infinity to drop it all.
   final double? cutAt;
 
-  const FollowResult(this.settled, this.mistakes, this.errors, this.cutAt);
+  const FollowResult(
+    this.settled,
+    this.mistakes,
+    this.errors,
+    this.cutAt, [
+    this.weights = const [],
+  ]);
 }
 
 // Costs, in tenths: an edit, and a symbol heard before or after the words.
 const _edit = 10, _leading = 3, _trailing = 5;
 
-/// A word counts as wrong when about half of it is (at least 2 edits, so a
-/// single misheard sound or a pausal ending is forgiven).
+/// Lenient: a word counts as wrong when about half of it is (at least 2
+/// edits, so a single misheard sound or a pausal ending is forgiven).
 bool isMistake(int length, int errors) =>
     length > 0 && errors >= math.max(2, (length / 2).ceil());
+
+bool _wrong(Strictness s, int length, int errors, double weight) =>
+    switch (s) {
+      Strictness.lenient => isMistake(length, errors),
+      Strictness.balanced => weight >= 1.4,
+      Strictness.strict => weight >= 0.75,
+    };
 
 /// Aligns [heard] with [words]. [atPause]: the audio ends in a pause, so the
 /// reciter stopped at the end of a word and every word reached is settled;
@@ -70,6 +116,7 @@ FollowResult follow(
   List<ExpectedWord> words,
   HeardScript heard, {
   required bool atPause,
+  Strictness strictness = Strictness.lenient,
 }) {
   // expected script, collapsed, with the word owning each symbol
   final owner = <int>[];
@@ -87,20 +134,24 @@ FollowResult follow(
     }
     wordEnd[w] = owner.length;
   }
-  // heard, collapsed: first and last time of each kept symbol
+  // heard, collapsed: first and last time of each kept symbol, and how sure
   final hb = StringBuffer();
-  final hStart = <double>[], hEnd = <double>[];
+  final hStart = <double>[], hEnd = <double>[], hProb = <double>[];
+  final probs = heard.probs;
   last = -1;
   for (var k = 0; k < heard.script.length; k++) {
     final c = heard.script.codeUnitAt(k);
     final t = k < heard.times.length ? heard.times[k] : 0.0;
+    final p = probs != null && k < probs.length ? probs[k] : 1.0;
     if (c == last) {
       hEnd[hEnd.length - 1] = t;
+      hProb[hProb.length - 1] = math.max(hProb.last, p);
       continue;
     }
     hb.writeCharCode(c);
     hStart.add(t);
     hEnd.add(t);
+    hProb.add(p);
     last = c;
   }
   final e = eb.toString(), h = hb.toString();
@@ -145,6 +196,7 @@ FollowResult follow(
 
   // walk back: charge each edit to a word, note where each word was heard
   final errors = List<int>.filled(words.length, 0);
+  final edits = <(int, int, double, bool)>[]; // word, symbol in e, weight, ins
   final lastHeard = List<int>.filled(words.length, -1); // collapsed h index
   var i = iEnd, j = jEnd;
   while (i > 0) {
@@ -153,7 +205,10 @@ FollowResult follow(
     if (j > 0) {
       final same = e.codeUnitAt(i - 1) == h.codeUnitAt(j - 1);
       if (here == d[(i - 1) * cols + j - 1] + (same ? 0 : _edit)) {
-        if (!same) errors[w]++;
+        if (!same) {
+          errors[w]++;
+          edits.add((w, i - 1, hProb[j - 1], false));
+        }
         if (lastHeard[w] < 0) lastHeard[w] = j - 1;
         i--;
         j--;
@@ -162,12 +217,34 @@ FollowResult follow(
     }
     if (here == d[(i - 1) * cols + j] + _edit) {
       errors[w]++; // expected symbol not said
+      edits.add((w, i - 1, _deletionWeight, false));
       i--;
     } else {
       errors[w]++; // extra symbol said inside this word
+      edits.add((w, i - 1, hProb[j - 1], true));
       if (lastHeard[w] < 0) lastHeard[w] = j - 1;
       j--;
     }
+  }
+
+  // Said as at a pause: the ayah's last word, or one followed by silence.
+  // Its last two sounds may change (a dropped harakah or tanween, an alif
+  // for a fatha tanween): forgiven, with at most one extra sound after it.
+  bool pausal(int w) {
+    if (words[w].ayahEnd) return true;
+    final jw = lastHeard[w];
+    if (jw < 0) return false;
+    if (jw + 1 >= m) return atPause;
+    return hStart[jw + 1] - hEnd[jw] >= _pauseGap;
+  }
+
+  final weights = List<double>.filled(words.length, 0);
+  final insertedAtEnd = List<int>.filled(words.length, 0);
+  for (final (w, at, weight, inserted) in edits) {
+    final inEnding = at >= wordEnd[w] - 2 && pausal(w);
+    if (inEnding && !inserted) continue;
+    if (inEnding && at == wordEnd[w] - 1 && insertedAtEnd[w]++ == 0) continue;
+    weights[w] += weight;
   }
 
   // words reached in full
@@ -184,7 +261,7 @@ FollowResult follow(
   final mistakes = <int>[];
   for (var w = 0; w < settled; w++) {
     final len = (w == 0 ? wordEnd[w] : wordEnd[w] - wordEnd[w - 1]);
-    if (isMistake(len, errors[w])) mistakes.add(w);
+    if (_wrong(strictness, len, errors[w], weights[w])) mistakes.add(w);
   }
 
   // cut the audio after the last settled word that was heard
@@ -201,5 +278,11 @@ FollowResult follow(
     }
   }
 
-  return FollowResult(settled, mistakes, errors.sublist(0, settled), cutAt);
+  return FollowResult(
+    settled,
+    mistakes,
+    errors.sublist(0, settled),
+    cutAt,
+    weights.sublist(0, settled),
+  );
 }
