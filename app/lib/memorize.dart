@@ -9,21 +9,28 @@ enum RevealMode { ayah, line }
 /// Which chunks of one page are visible, plus an undo history.
 class PageReveal {
   final Set<int> revealed = {};
+
+  /// Revealed chunks where a recitation mistake was heard (shown in red).
+  final Set<int> mistakes = {};
   final List<List<int>> _history = [];
 
-  void _apply(List<int> ids) {
+  void _apply(List<int> ids, {bool mistake = false}) {
     final added = ids.where(revealed.add).toList();
     if (added.isNotEmpty) _history.add(added);
+    if (mistake) mistakes.addAll(ids);
   }
 
   bool undo() {
     if (_history.isEmpty) return false;
-    revealed.removeAll(_history.removeLast());
+    final ids = _history.removeLast();
+    revealed.removeAll(ids);
+    mistakes.removeAll(ids);
     return true;
   }
 
   void reset() {
     revealed.clear();
+    mistakes.clear();
     _history.clear();
   }
 }
@@ -63,16 +70,18 @@ class MemorizeController extends ChangeNotifier {
     return true;
   }
 
-  /// The ayah the next unit belongs to (null when the page is fully shown).
-  int? nextAyahIndex(PageLayout page) {
-    final ids = nextUnit(page);
-    if (ids.isEmpty) return null;
-    return page.chunks.firstWhere((c) => c.id == ids.first).ayahIndex;
+  /// The first chunk still hidden (null when the page is fully shown).
+  Chunk? firstHidden(PageLayout page) {
+    final r = of(page);
+    for (final c in page.chunks) {
+      if (!r.revealed.contains(c.id)) return c;
+    }
+    return null;
   }
 
-  /// Reveals every remaining chunk of one ayah, as a single undo step.
-  void revealAyah(PageLayout page, int ayahIndex) {
-    of(page)._apply(page.ayahs[ayahIndex].chunkIds);
+  /// Reveals [ids] as one undo step; [mistake] marks them in red.
+  void reveal(PageLayout page, List<int> ids, {bool mistake = false}) {
+    of(page)._apply(ids, mistake: mistake);
     notifyListeners();
   }
 
@@ -186,11 +195,14 @@ class _MaskPainter extends CustomPainter {
   static const _mask = Color(0xFFEDE4D3);
   static const _maskNext = Color(0xFFDCCBA8);
   static const _outline = Color(0xFFCDBB98);
+  static const _mistake = Color(0x33D32F2F);
+  static const _mistakeOutline = Color(0xAAD32F2F);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (!controller.hiding || peeking) return;
     final revealed = controller.of(page).revealed;
+    final mistakes = controller.of(page).mistakes;
     final next = controller.nextUnit(page).toSet();
     final fill = Paint()..color = _mask;
     final fillNext = Paint()..color = _maskNext;
@@ -202,7 +214,8 @@ class _MaskPainter extends CustomPainter {
     // and a break wherever an ayah ends mid-line.
     const gapX = 2.0, gapY = 1.5;
     for (final c in page.chunks) {
-      if (revealed.contains(c.id)) continue;
+      final hidden = !revealed.contains(c.id);
+      if (!hidden && !mistakes.contains(c.id)) continue;
       final r = RRect.fromRectAndRadius(
         Rect.fromLTRB(
           c.rect.left * size.width + gapX,
@@ -212,6 +225,18 @@ class _MaskPainter extends CustomPainter {
         ),
         const Radius.circular(5),
       );
+      if (!hidden) {
+        // a line recited wrong: shown, tinted red
+        canvas.drawRRect(r, Paint()..color = _mistake);
+        canvas.drawRRect(
+          r,
+          Paint()
+            ..color = _mistakeOutline
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
+        continue;
+      }
       canvas.drawRRect(r, next.contains(c.id) ? fillNext : fill);
       canvas.drawRRect(r, stroke);
     }

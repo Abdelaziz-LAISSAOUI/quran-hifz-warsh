@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'i18n.dart';
 import 'layout.dart';
 import 'onboarding.dart';
+import 'recite/session.dart';
 
 class SettingsScreen extends StatelessWidget {
   final Mushaf mushaf;
@@ -47,6 +48,33 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.record_voice_over_outlined),
+            title: Text(t.onMistake),
+          ),
+          ValueListenableBuilder(
+            valueListenable: stopOnMistake,
+            builder: (context, stops, _) => RadioGroup<bool>(
+              groupValue: stops,
+              onChanged: (v) => stopOnMistake.value = v ?? true,
+              child: Column(
+                children: [
+                  RadioListTile<bool>(
+                    value: true,
+                    title: Text(t.onMistakeStop),
+                    subtitle: Text(t.onMistakeStopSub),
+                  ),
+                  RadioListTile<bool>(
+                    value: false,
+                    title: Text(t.onMistakeMark),
+                    subtitle: Text(t.onMistakeMarkSub),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(),
           ListTile(
             leading: const Icon(Icons.play_circle_outline),
             title: Text(t.replayIntro),

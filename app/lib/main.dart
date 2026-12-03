@@ -8,7 +8,8 @@ import 'i18n.dart';
 import 'layout.dart';
 import 'memorize.dart';
 import 'onboarding.dart';
-import 'recite/recite_sheet.dart';
+import 'recite/recite_bar.dart';
+import 'recite/session.dart';
 import 'settings.dart';
 
 Future<void> main() async {
@@ -16,6 +17,10 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   appLanguage.value = prefs.getString('lang') ?? 'ar';
   appLanguage.addListener(() => prefs.setString('lang', appLanguage.value));
+  stopOnMistake.value = prefs.getBool('stopOnMistake') ?? true;
+  stopOnMistake.addListener(
+    () => prefs.setBool('stopOnMistake', stopOnMistake.value),
+  );
   runApp(const App());
 }
 
@@ -106,6 +111,7 @@ class ReaderScreen extends StatefulWidget {
 class _ReaderScreenState extends State<ReaderScreen> {
   late final PageController _pager;
   late final MemorizeController _memo;
+  late final ReciteSession _recitation;
   late int _page;
 
   // Full screen: no app bar, no controls, system bars hidden. A small pill
@@ -130,6 +136,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
       mode: RevealMode.values[widget.prefs.getInt('mode') ?? 0],
       hiding: widget.prefs.getBool('hiding') ?? true,
     );
+    _recitation = ReciteSession(
+      mushaf: _mushaf,
+      memo: _memo,
+      onPageDone: _nextPage,
+    );
   }
 
   @override
@@ -139,6 +150,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
     _pager.dispose();
+    _recitation.dispose();
     _memo.dispose();
     super.dispose();
   }
@@ -146,6 +158,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void _onPageChanged(int p) {
     setState(() => _page = p);
     widget.prefs.setInt('page', p);
+    _recitation.pageChanged(_mushaf.pages[p]);
     if (_fullscreen) _wakePill();
   }
 
@@ -181,22 +194,42 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   void _goTo(int p) => _pager.jumpToPage(p);
 
-  /// Listen to the highlighted ayah; reveal it when the words are right.
-  Future<void> _recite() async {
-    final page = _current;
-    final index = _memo.nextAyahIndex(page);
-    if (index == null) return;
-    final ayah = page.ayahs[index];
-    final name = _mushaf.surahs[ayah.surah - 1].nameAr;
-    final outcome = await showReciteSheet(
-      context,
-      surah: ayah.surah,
-      ayah: ayah.number,
-      title: S.of(context).reciteTitle(name, ayah.number),
-    );
-    if (outcome != null && mounted) _memo.revealAyah(page, index);
+  /// Start or stop listening: lines open as they are recited.
+  void _toggleRecite() {
+    if (_recitation.active) {
+      _recitation.stop();
+    } else {
+      _recitation.start(_current);
+    }
     if (_fullscreen) _wakePill();
   }
+
+  /// The mic button: stop while listening, start on a page with hidden lines.
+  Widget _micButton(S t, {Color? color, bool tonal = false}) =>
+      ListenableBuilder(
+        listenable: _recitation,
+        builder: (context, _) {
+          final on = _recitation.active;
+          final onPressed = on || !_memo.isComplete(_current)
+              ? _toggleRecite
+              : null;
+          final icon = Icon(on ? Icons.stop : Icons.mic);
+          final tooltip = on ? t.reciteStop : t.recite;
+          return tonal
+              ? IconButton.filledTonal(
+                  tooltip: tooltip,
+                  icon: icon,
+                  onPressed: onPressed,
+                )
+              : IconButton(
+                  tooltip: tooltip,
+                  color: color,
+                  disabledColor: Colors.white38,
+                  icon: icon,
+                  onPressed: onPressed,
+                );
+        },
+      );
 
   void _nextPage() {
     if (_page + 1 < _mushaf.pages.length) {
@@ -267,6 +300,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         onPressed: () {
                           _memo.setHiding(!_memo.hiding);
                           widget.prefs.setBool('hiding', _memo.hiding);
+                          if (!_memo.hiding) _recitation.stop();
                         },
                       ),
                     ),
@@ -318,6 +352,29 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           bottom: 16 + MediaQuery.paddingOf(context).bottom,
                           child: Center(child: _pill(t, surah)),
                         ),
+                      // while reciting: listening, or the word to correct
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom:
+                            (_fullscreen ? 76 : 8) +
+                            (_fullscreen
+                                ? MediaQuery.paddingOf(context).bottom
+                                : 0),
+                        child: ListenableBuilder(
+                          listenable: _recitation,
+                          builder: (context, _) => _recitation.active
+                              ? Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 520,
+                                    ),
+                                    child: ReciteBar(session: _recitation),
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -399,14 +456,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         '${surah.nameAr}  ·  ${page.number}',
                         style: const TextStyle(color: fg, fontSize: 15),
                       ),
-                      if (_memo.hiding)
-                        IconButton(
-                          tooltip: t.recite,
-                          color: fg,
-                          disabledColor: Colors.white38,
-                          icon: const Icon(Icons.mic),
-                          onPressed: _memo.isComplete(page) ? null : _recite,
-                        ),
+                      if (_memo.hiding) _micButton(t, color: fg),
                       IconButton(
                         tooltip: t.exitFullscreen,
                         color: fg,
@@ -444,11 +494,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             },
           ),
           const Spacer(),
-          IconButton.filledTonal(
-            tooltip: t.recite,
-            icon: const Icon(Icons.mic),
-            onPressed: _memo.isComplete(page) ? null : _recite,
-          ),
+          _micButton(t, tonal: true),
           IconButton(
             tooltip: t.undo,
             icon: const Icon(Icons.undo),

@@ -4,7 +4,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hifz/recite/compare.dart';
+import 'package:flutter/painting.dart' show Rect;
+import 'package:hifz/layout.dart';
+import 'package:hifz/recite/follow.dart';
+import 'package:hifz/recite/lines.dart';
 import 'package:hifz/recite/mel.dart';
 import 'package:hifz/recite/model.dart';
 import 'package:hifz/recite/reference.dart';
@@ -54,43 +57,150 @@ void main() {
     }
   });
 
-  group('compareRecitation', () {
+  group('follow', () {
     final a24 = reference.of(2, 4)!;
+    final a25 = reference.of(2, 5)!;
     final heard = (fixture['heard_2_4'] as Map).cast<String, String>();
 
-    test('professional reciters pass', () {
+    List<ExpectedWord> wordsOf(AyahRef a, int ayahIndex, [int from = 0]) => [
+      for (var w = from; w < a.words.length; w++)
+        ExpectedWord(
+          ayahIndex,
+          w,
+          a.words[w],
+          a.script.substring(a.spans[w].$1, a.spans[w].$2),
+        ),
+    ];
+    final expected = [...wordsOf(a24, 0), ...wordsOf(a25, 1)];
+    final n24 = a24.words.length;
+
+    // 20 symbols a second
+    HeardScript said(String s) =>
+        HeardScript(s, [for (var k = 0; k < s.length; k++) k * 0.05]);
+    String part(AyahRef a, int from, [int? to]) =>
+        a.script.substring(a.spans[from].$1, a.spans[(to ?? a.words.length) - 1].$2);
+
+    test('professional reciters: the ayah is settled at the pause', () {
       for (final h in heard.values) {
-        final c = compareRecitation(a24, h);
-        expect(c.passed, isTrue, reason: '${c.errorRate} ${c.missed}');
-        expect(c.errorRate, lessThan(0.05));
+        final r = follow(expected, said(h), atPause: true);
+        expect(r.settled, n24, reason: '${r.errors}');
+        expect(r.mistakes, isEmpty, reason: '${r.errors}');
+        expect(r.cutAt, isNotNull);
       }
     });
 
-    test('a basmala before the ayah is ignored', () {
+    test('a basmala or the isti\'adha before the ayah is ignored', () {
       final basmala = reference.of(1, 1)!.script;
-      final c = compareRecitation(a24, basmala + heard.values.first);
-      expect(c.passed, isTrue);
+      final r = follow(expected, said(basmala + heard.values.first), atPause: true);
+      expect(r.settled, n24);
+      expect(r.mistakes, isEmpty);
     });
 
-    test('the wrong ayah fails', () {
-      final c = compareRecitation(reference.of(2, 5)!, heard.values.first);
-      expect(c.passed, isFalse);
-      expect(c.errorRate, greaterThan(0.5));
+    test('mid-recitation, the word being said is not settled yet', () {
+      final r = follow(expected, said(part(a24, 0, 5)), atPause: false);
+      expect(r.settled, 4);
+      expect(r.mistakes, isEmpty);
+      final p = follow(expected, said(part(a24, 0, 5)), atPause: true);
+      expect(p.settled, 5);
     });
 
-    test('a skipped word is reported', () {
-      // drop قَبْلِكَ (word 8) from what was "heard"
+    test('lines go on into the next ayah', () {
+      final h = a24.script + part(a25, 0, 3);
+      final r = follow(expected, said(h), atPause: true);
+      expect(r.settled, n24 + 3);
+      expect(r.mistakes, isEmpty);
+    });
+
+    test('a skipped word is reported once the recitation goes on', () {
+      // drop word 8 (قَبْلِكَ)
       final (s, e) = a24.spans[8];
       final h = a24.script.substring(0, s) + a24.script.substring(e);
-      final c = compareRecitation(a24, h);
-      expect(c.passed, isFalse);
-      expect(c.missed.map((w) => w.word), [a24.words[8]]);
+      final r = follow(expected, said(h), atPause: false);
+      expect(r.mistakes, [8]);
+    });
+
+    test('a changed word is reported', () {
+      // word 3 said as word 9 of the next ayah
+      final h = part(a24, 0, 3) + part(a25, 0, 3) + part(a24, 4);
+      final r = follow(expected, said(h), atPause: true);
+      expect(r.mistakes, [3]);
+    });
+
+    test('a wrong word just before a pause waits for what comes next', () {
+      final wrong = reference.of(114, 1)!.script; // قُلْ أَعُوذُ بِرَبِّ النَّاسِ
+      final r = follow(expected, said(part(a24, 0, 4) + wrong), atPause: true);
+      expect(r.settled, 4);
+      expect(r.mistakes, isEmpty);
+      // the audio is cut after word 3: the wrong words stay, then the
+      // recitation goes on without the missing word 4
+      final rest = wordsOf(a24, 0, 4);
+      final next = follow(rest, said(wrong + part(a24, 5, 9)), atPause: true);
+      expect(next.mistakes, [0]);
+      // or the reciter corrects themselves: no mistake
+      final fixed = follow(rest, said(wrong + part(a24, 4, 9)), atPause: true);
+      expect(fixed.mistakes, isEmpty);
+      expect(fixed.settled, 5);
     });
 
     test('a pausal ending is forgiven', () {
       final h = a24.script.substring(0, a24.script.length - 1);
-      expect(compareRecitation(a24, h).passed, isTrue);
+      final r = follow(expected, said(h), atPause: true);
+      expect(r.settled, n24);
+      expect(r.mistakes, isEmpty);
     });
+
+    test('the audio is cut between the settled words and the next', () {
+      final first = part(a24, 0, 3);
+      final h = '$first${part(a24, 3, 5)}';
+      final r = follow(expected, said(h), atPause: false);
+      expect(r.settled, 4);
+      final cut = r.cutAt!;
+      final end4 = part(a24, 0, 4).length;
+      expect(cut, greaterThan((end4 - 2) * 0.05));
+      expect(cut, lessThan((end4 + 1) * 0.05));
+      expect(follow(expected, said(a24.script), atPause: true).cutAt,
+          double.infinity);
+    });
+
+    test('nothing heard settles nothing', () {
+      final r = follow(expected, said(''), atPause: true);
+      expect(r.settled, 0);
+      expect(r.cutAt, isNull);
+    });
+  });
+
+  test('every line of an ayah gets its words, in order', () {
+    final mushaf = jsonDecode(File('assets/layout.json').readAsStringSync());
+    // page 3 (index 2): 2:6 sits on lines 1 and 2
+    final p = (mushaf['pages'] as List)[2] as Map<String, dynamic>;
+    final chunks = <Chunk>[];
+    final ayahs = <Ayah>[];
+    for (final a in p['ayahs'] as List) {
+      final ids = <int>[];
+      for (final s in a[2] as List) {
+        final c = Chunk(
+          chunks.length,
+          ayahs.length,
+          s[0] as int,
+          Rect.fromLTRB((s[1] as num).toDouble(), 0, (s[2] as num).toDouble(), 1),
+        );
+        chunks.add(c);
+        ids.add(c.id);
+      }
+      ayahs.add(Ayah(a[0] as int, a[1] as int, ids));
+    }
+    final page = PageLayout(2, '', ayahs, chunks);
+    for (final a in ayahs) {
+      final words = reference.of(a.surah, a.number)!.words;
+      final needed = wordsNeededPerChunk(page, a, words);
+      expect(needed.length, a.chunkIds.length);
+      expect(needed.last, words.length);
+      for (var k = 1; k < needed.length; k++) {
+        expect(needed[k], greaterThanOrEqualTo(needed[k - 1]));
+      }
+      expect(chunkOfWord(needed, 0), 0);
+      expect(chunkOfWord(needed, words.length - 1), needed.length - 1);
+    }
   });
 
   test('ctcDecode collapses repeats and drops blanks', () {

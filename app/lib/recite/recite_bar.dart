@@ -1,0 +1,171 @@
+// The bar over the bottom of the page while reciting: listening, a mistake to
+// correct, or an error. The page stays visible so lines can open as they are
+// recited.
+
+import 'package:material_ui/material_ui.dart';
+
+import '../i18n.dart';
+import 'recorder.dart';
+import 'session.dart';
+
+class ReciteBar extends StatelessWidget {
+  final ReciteSession session;
+
+  const ReciteBar({super.key, required this.session});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final isMistake = session.state == ReciteState.mistake;
+    return Directionality(
+      textDirection: t.ar ? TextDirection.rtl : TextDirection.ltr,
+      child: Material(
+        elevation: 6,
+        color: isMistake ? scheme.errorContainer : scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(20),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
+            child: switch (session.state) {
+              ReciteState.off => const SizedBox.shrink(),
+              ReciteState.preparing => _row([
+                const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(t.recitePreparing)),
+                _stop(t),
+              ]),
+              ReciteState.listening => _listening(t, scheme),
+              ReciteState.mistake => _mistake(t, scheme),
+              ReciteState.error => _row([
+                Icon(Icons.error_outline, color: scheme.error),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(switch (session.error) {
+                    ReciteError.model => t.reciteModelError,
+                    ReciteError.permission => t.reciteNoPermission,
+                    _ => t.reciteFailed,
+                  }),
+                ),
+                TextButton(onPressed: session.stop, child: Text(t.close)),
+              ]),
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(List<Widget> children) => Row(children: children);
+
+  Widget _stop(S t) => IconButton.filledTonal(
+    tooltip: t.reciteStop,
+    icon: const Icon(Icons.stop),
+    onPressed: session.stop,
+  );
+
+  Widget _listening(S t, ColorScheme scheme) {
+    final mic = session.recorder.mic;
+    return _row([
+      ValueListenableBuilder(
+        valueListenable: session.recorder.level,
+        builder: (context, level, _) => Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: scheme.primaryContainer,
+            border: Border.all(
+              color: scheme.primary,
+              width: 1.5 + 6 * level, // breathes with the voice
+            ),
+          ),
+          child: Icon(Icons.mic, size: 22, color: scheme.primary),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              t.reciteListening(session.ayahNumber),
+              style: const TextStyle(fontSize: 15),
+            ),
+            Row(
+              children: [
+                Icon(
+                  switch (mic.kind) {
+                    MicKind.bluetooth => Icons.bluetooth_audio,
+                    MicKind.wired => Icons.headset_mic,
+                    MicKind.usb => Icons.usb,
+                    MicKind.phone => Icons.smartphone,
+                  },
+                  size: 14,
+                  color: scheme.outline,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    mic.kind == MicKind.phone ? t.phoneMic : mic.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: scheme.outline, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      _stop(t),
+    ]);
+  }
+
+  Widget _mistake(S t, ColorScheme scheme) {
+    final m = session.mistake!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          t.reciteMistake(m.surahName, m.ayah),
+          style: TextStyle(color: scheme.onErrorContainer),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                m.next == null ? m.word : '${m.word}  ${m.next} …',
+                textDirection: TextDirection.rtl,
+                style: TextStyle(
+                  fontSize: 24,
+                  color: scheme.onErrorContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: t.reciteStop,
+              icon: const Icon(Icons.stop),
+              color: scheme.onErrorContainer,
+              onPressed: session.stop,
+            ),
+            const SizedBox(width: 4),
+            FilledButton.icon(
+              onPressed: session.resume,
+              icon: const Icon(Icons.mic),
+              label: Text(t.reciteContinue),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

@@ -55,27 +55,17 @@ class S {
 
   // recite to reveal
   String get recite => _t('Recite to reveal', 'اقرأ لتكشف');
-  String reciteTitle(String surah, int ayah) =>
-      _t('$surah · ayah $ayah', '$surah · الآية $ayah');
+  String get reciteStop => _t('Stop listening', 'أوقف الاستماع');
   String get recitePreparing => _t('Getting ready…', 'جارٍ التحضير…');
-  String get reciteListening =>
-      _t('Listening… recite the ayah', 'أستمع… اقرأ الآية');
+  String reciteListening(int? ayah) => ayah == null
+      ? _t('Listening…', 'أستمع…')
+      : _t('Listening… ayah $ayah', 'أستمع… الآية $ayah');
   String get phoneMic => _t('Phone microphone', 'ميكروفون الهاتف');
-  String get reciteDone => _t('Done', 'انتهيت');
-  String get reciteChecking => _t('Checking…', 'جارٍ التحقق…');
-  String get recitePassed => _t('Well done!', 'أحسنت!');
-  String get reciteMissed =>
-      _t('These words were missed or changed:', 'هذه الكلمات فاتتك أو تغيّرت:');
-  String reciteNotRight(int accuracy) => _t(
-    'Not quite: $accuracy% matched. Try again.',
-    'ليست صحيحة تمامًا: تطابق $accuracy٪. حاول مرة أخرى.',
+  String reciteMistake(String surah, int ayah) => _t(
+    'Check this word · $surah, ayah $ayah',
+    'راجع هذه الكلمة · $surah، الآية $ayah',
   );
-  String get reciteShowAyah => _t('Show the ayah', 'أظهر الآية');
-  String get tryAgain => _t('Try again', 'حاول مجددًا');
-  String get reciteNothingHeard => _t(
-    'I couldn\'t hear a recitation. Check the microphone and try again.',
-    'لم أسمع قراءة. تحقق من الميكروفون وحاول مجددًا.',
-  );
+  String get reciteContinue => _t('Continue', 'تابع');
   String get reciteNoPermission => _t(
     'Microphone access is needed to listen to your recitation.',
     'يلزم إذن الميكروفون للاستماع إلى قراءتك.',
@@ -84,9 +74,23 @@ class S {
     'The recitation model could not be loaded.',
     'تعذّر تحميل نموذج التحقق من القراءة.',
   );
-  String get reciteNoReference => _t(
-    'This ayah can\'t be checked yet.',
-    'لا يمكن التحقق من هذه الآية بعد.',
+  String get reciteFailed => _t(
+    'Listening stopped because of an error.',
+    'توقف الاستماع بسبب خطأ.',
+  );
+
+  // settings: recitation
+  String get onMistake =>
+      _t('When I make a mistake reciting', 'عند الخطأ في القراءة');
+  String get onMistakeStop => _t('Stop and show me', 'توقف وأرني الصواب');
+  String get onMistakeStopSub => _t(
+    'Listening pauses on the wrong word until you tap Continue.',
+    'يتوقف الاستماع عند الكلمة الخاطئة حتى تضغط «تابع».',
+  );
+  String get onMistakeMark => _t('Mark it and keep going', 'علّمه وتابع');
+  String get onMistakeMarkSub => _t(
+    'The line is shown in red and listening goes on.',
+    'يظهر السطر باللون الأحمر ويستمر الاستماع.',
   );
 
   // surah index

@@ -1,4 +1,5 @@
-// Records one recitation as 16 kHz mono, from a headset mic when there is one.
+// Listens continuously as 16 kHz mono, from a headset mic when there is one,
+// and tells when the reciter pauses (a breath, a waqf).
 //
 // Bluetooth earbuds: their mic only works over the headset (SCO) link, which
 // the record plugin opens for us (manageBluetooth). Wired EarPods: picked
@@ -10,6 +11,8 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
+
+import 'mel.dart' show sampleRate;
 
 enum MicKind { bluetooth, wired, usb, phone }
 
@@ -45,44 +48,83 @@ MicKind _kind(InputDeviceType t) => switch (t) {
   _ => MicKind.phone,
 };
 
+/// A growing buffer of float samples that can drop its start.
+class Samples {
+  Float32List _data = Float32List(sampleRate * 30);
+  int _start = 0, _end = 0;
+
+  int get length => _end - _start;
+
+  void add(double x) {
+    if (_end == _data.length) {
+      final live = length;
+      final grown = Float32List(math.max(_data.length, live * 2));
+      grown.setRange(0, live, _data, _start);
+      _data = grown;
+      _start = 0;
+      _end = live;
+    }
+    _data[_end++] = x;
+  }
+
+  /// A copy of the samples.
+  Float32List copy() => Float32List.fromList(
+    Float32List.sublistView(_data, _start, _end),
+  );
+
+  void dropFront(int n) => _start = math.min(_end, _start + n);
+
+  void clear() => _start = _end = 0;
+}
+
 class ReciteRecorder {
-  static const _window = 1600; // 100 ms
-  static const _quietWindowsToStop = 30; // 3 s of silence after speech
-  static const maxDuration = Duration(minutes: 4);
+  static const _window = sampleRate ~/ 10; // 100 ms
+  static const _quietWindowsForPause = 6; // a breath: 0.6 s
 
   final _rec = AudioRecorder();
-  final _bytes = BytesBuilder(copy: false);
   StreamSubscription<Uint8List>? _sub;
-  Timer? _limit;
+
+  /// What was heard since the last [Samples.clear] / [Samples.dropFront].
+  final samples = Samples();
 
   /// 0..1, for a level meter.
   final level = ValueNotifier<double>(0);
   Mic mic = const Mic('', MicKind.phone);
 
-  // silence detection
-  final _pending = <double>[];
+  // pause detection
+  final _pending = Float32List(_window);
+  int _filled = 0;
   double _noise = double.infinity;
   bool _spoke = false;
   int _quiet = 0;
-  VoidCallback? _onSilence;
+
+  /// Called when the reciter stops for a breath after speaking.
+  VoidCallback? onPause;
+
+  /// Called every 100 ms of speech.
+  VoidCallback? onSpeech;
+
+  /// True while quiet after speech (the audio so far ends in a pause).
+  bool get paused => !_spoke || _quiet >= _quietWindowsForPause;
+
+  bool get recording => _sub != null;
 
   /// False when the microphone permission was refused.
-  Future<bool> start({VoidCallback? onSilence}) async {
+  Future<bool> start() async {
     if (!await _rec.hasPermission()) return false;
     final headset = pickHeadset(await _rec.listInputDevices());
     mic = headset == null
         ? const Mic('', MicKind.phone)
         : Mic(headset.label, _kind(headset.type));
-    _bytes.clear();
-    _pending.clear();
+    samples.clear();
+    _filled = 0;
     _noise = double.infinity;
     _spoke = false;
     _quiet = 0;
-    _onSilence = onSilence;
     final stream = await _rec.startStream(
       RecordConfig(
         encoder: AudioEncoder.pcm16bits,
-        sampleRate: 16000,
+        sampleRate: sampleRate,
         numChannels: 1,
         device: headset,
         // the headset going away mid-recitation: carry on with the next mic
@@ -91,61 +133,54 @@ class ReciteRecorder {
       ),
     );
     _sub = stream.listen(_onData);
-    _limit = Timer(maxDuration, () => _onSilence?.call());
     return true;
   }
 
   void _onData(Uint8List chunk) {
-    _bytes.add(chunk);
     final v = ByteData.sublistView(chunk);
     for (var i = 0; i + 1 < chunk.length; i += 2) {
-      _pending.add(v.getInt16(i, Endian.little) / 32768);
-      if (_pending.length == _window) _endWindow();
+      final x = v.getInt16(i, Endian.little) / 32768;
+      samples.add(x);
+      _pending[_filled++] = x;
+      if (_filled == _window) _endWindow();
     }
   }
 
   void _endWindow() {
+    _filled = 0;
     var s = 0.0;
     for (final x in _pending) {
       s += x * x;
     }
-    _pending.clear();
     final rms = math.sqrt(s / _window);
     level.value = math.min(1, math.sqrt(rms * 10));
-    _noise = math.max(0.002, math.min(_noise, rms));
+    // the noise floor: the quietest moment so far, slowly forgotten
+    _noise = math.max(0.002, math.min(_noise * 1.002, rms));
     final speaking = rms > math.max(0.01, _noise * 4);
     if (speaking) {
       _spoke = true;
       _quiet = 0;
-    } else if (_spoke && ++_quiet == _quietWindowsToStop) {
-      _onSilence?.call();
+      onSpeech?.call();
+    } else if (_spoke && ++_quiet == _quietWindowsForPause) {
+      onPause?.call();
     }
   }
 
-  /// Stops and returns the recording as float samples.
-  Future<Float32List> stop() async {
-    _limit?.cancel();
-    await _rec.stop();
-    await _sub?.cancel();
+  Future<void> stop() async {
+    final sub = _sub;
     _sub = null;
     level.value = 0;
-    final b = _bytes.takeBytes();
-    final v = ByteData.sublistView(b);
-    return Float32List.fromList([
-      for (var i = 0; i + 1 < b.length; i += 2)
-        v.getInt16(i, Endian.little) / 32768,
-    ]);
-  }
-
-  Future<void> cancel() async {
-    _limit?.cancel();
-    await _rec.cancel();
-    await _sub?.cancel();
-    _sub = null;
+    try {
+      await _rec.stop();
+    } catch (e) {
+      debugPrint('recite: recorder stop failed: $e');
+    }
+    await sub?.cancel();
+    samples.clear();
   }
 
   Future<void> dispose() async {
-    await cancel();
+    await stop();
     await _rec.dispose();
     level.dispose();
   }
