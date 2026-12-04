@@ -7,6 +7,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'layout.dart';
+import 'recite/follow.dart';
 
 const repoUrl = 'https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh';
 
@@ -66,6 +67,39 @@ class S {
     'راجع هذه الكلمة · $surah، الآية $ayah',
   );
   String get reciteContinue => _t('Continue', 'تابع');
+  String reciteHeard(String heard) =>
+      _t('Heard: $heard', 'سُمِع: $heard');
+  String get reciteHeardNothing =>
+      _t('Heard: nothing', 'لم يُسمع شيء من الكلمة');
+
+  /// A sound of the phonetic script, by name (harakat, madd) or as itself.
+  String _sound(String c) => switch (c) {
+    'َ' => _t('fatha', 'فتحة'),
+    'ُ' => _t('damma', 'ضمة'),
+    'ِ' => _t('kasra', 'كسرة'),
+    'ا' => _t('madd alif', 'ألف المد'),
+    'ۥ' => _t('madd waw', 'واو المد'),
+    'ۦ' => _t('madd yaa', 'ياء المد'),
+    _ => '«$c»',
+  };
+
+  /// Why a word counted as wrong, one difference at a time.
+  String editReason(Edit e) => switch (e.kind) {
+    EditKind.changed => _t(
+      '${_sound(e.heard)} instead of ${_sound(e.expected)}',
+      '${_sound(e.heard)} بدل ${_sound(e.expected)}',
+    ),
+    EditKind.missing => _t(
+      '${_sound(e.expected)} missing',
+      'نقص ${_sound(e.expected)}',
+    ),
+    EditKind.extra => _t(
+      'extra ${_sound(e.heard)}',
+      'زيادة ${_sound(e.heard)}',
+    ),
+  };
+  String reciteLastMistake(String word) =>
+      _t('Last mistake: $word', 'آخر خطأ: $word');
   String get reciteNoPermission => _t(
     'Microphone access is needed to listen to your recitation.',
     'يلزم إذن الميكروفون للاستماع إلى قراءتك.',

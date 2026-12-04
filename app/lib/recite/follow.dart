@@ -8,8 +8,10 @@
 // judged when the recitation goes on) is left out, at a small cost per
 // symbol, less than an edit.
 //
-// This judges memorization, not tajweed: repeated symbols are collapsed
-// first, so madd lengths don't count. How wrong a word must be to count as a
+// This judges memorization, not tajweed: tajweed marks are reduced to the
+// sound they colour (ikhfa ں → ن, imala → fatha, tasheel → hamza…) or
+// dropped (qalqalah, sakt), and repeated symbols are collapsed, so madd
+// lengths don't count. How wrong a word must be to count as a
 // mistake is the reciter's choice (Strictness): each edit weighs as much as
 // the model was sure of what it heard, so a sound it barely made out counts
 // little, and the end of a word before a pause (waqf) is forgiven.
@@ -64,6 +66,49 @@ enum Strictness {
   strict,
 }
 
+/// Tajweed marks the model writes, reduced to what a memorizer must say:
+/// the sound they colour, or nothing ('').
+const _plain = {
+  'ں': 'ن', // noon of ikhfa
+  '۾': 'م', // meem of iqlab
+  '۪': 'َ', // fatha with imala / taqlil
+  'ـ': 'ا', // alif with imala
+  'ٲ': 'ء', // hamza with tasheel
+  'ؙ': 'ُ', // damma with rawm / ikhtilas
+  'ڇ': '', // qalqalah
+  'ۜ': '', // sakt
+};
+
+/// The symbol a memorizer is judged on, or -1 to leave it out.
+int _plainUnit(int c) {
+  final p = _plain[String.fromCharCode(c)];
+  if (p == null) return c;
+  return p.isEmpty ? -1 : p.codeUnitAt(0);
+}
+
+enum EditKind { changed, missing, extra }
+
+/// One difference in a word: what should have been said, what was heard.
+class Edit {
+  final EditKind kind;
+  final String expected; // '' for extra
+  final String heard; // '' for missing
+
+  const Edit(this.kind, this.expected, this.heard);
+
+  @override
+  String toString() => '${kind.name}($expected→$heard)';
+}
+
+/// Why a word was judged wrong: what was heard of it, and the differences
+/// that counted (the forgiven pausal ending left out).
+class WordDiff {
+  final String heard;
+  final List<Edit> edits;
+
+  const WordDiff(this.heard, this.edits);
+}
+
 /// An edit where the model heard nothing, so no confidence: this much.
 const _deletionWeight = 0.7;
 const _pauseGap = 0.4; // s of silence after a word: said as at a pause
@@ -81,6 +126,9 @@ class FollowResult {
   final List<int> errors;
   final List<double> weights;
 
+  /// For each word in [mistakes]: why.
+  final Map<int, WordDiff> why;
+
   /// Where the audio can be cut so it starts after the settled words, in
   /// seconds; null when nothing is settled, infinity to drop it all.
   final double? cutAt;
@@ -91,6 +139,7 @@ class FollowResult {
     this.errors,
     this.cutAt, [
     this.weights = const [],
+    this.why = const {},
   ]);
 }
 
@@ -126,8 +175,8 @@ FollowResult follow(
   for (var w = 0; w < words.length; w++) {
     final s = words[w].script;
     for (var k = 0; k < s.length; k++) {
-      final c = s.codeUnitAt(k);
-      if (c == last) continue;
+      final c = _plainUnit(s.codeUnitAt(k));
+      if (c < 0 || c == last) continue;
       eb.writeCharCode(c);
       owner.add(w);
       last = c;
@@ -140,7 +189,8 @@ FollowResult follow(
   final probs = heard.probs;
   last = -1;
   for (var k = 0; k < heard.script.length; k++) {
-    final c = heard.script.codeUnitAt(k);
+    final c = _plainUnit(heard.script.codeUnitAt(k));
+    if (c < 0) continue;
     final t = k < heard.times.length ? heard.times[k] : 0.0;
     final p = probs != null && k < probs.length ? probs[k] : 1.0;
     if (c == last) {
@@ -196,8 +246,10 @@ FollowResult follow(
 
   // walk back: charge each edit to a word, note where each word was heard
   final errors = List<int>.filled(words.length, 0);
-  final edits = <(int, int, double, bool)>[]; // word, symbol in e, weight, ins
+  // word, symbol in e, weight, inserted, the edit
+  final edits = <(int, int, double, bool, Edit)>[];
   final lastHeard = List<int>.filled(words.length, -1); // collapsed h index
+  final firstHeard = List<int>.filled(words.length, -1);
   var i = iEnd, j = jEnd;
   while (i > 0) {
     final here = d[i * cols + j];
@@ -207,9 +259,16 @@ FollowResult follow(
       if (here == d[(i - 1) * cols + j - 1] + (same ? 0 : _edit)) {
         if (!same) {
           errors[w]++;
-          edits.add((w, i - 1, hProb[j - 1], false));
+          edits.add((
+            w,
+            i - 1,
+            hProb[j - 1],
+            false,
+            Edit(EditKind.changed, e[i - 1], h[j - 1]),
+          ));
         }
         if (lastHeard[w] < 0) lastHeard[w] = j - 1;
+        firstHeard[w] = j - 1;
         i--;
         j--;
         continue;
@@ -217,12 +276,25 @@ FollowResult follow(
     }
     if (here == d[(i - 1) * cols + j] + _edit) {
       errors[w]++; // expected symbol not said
-      edits.add((w, i - 1, _deletionWeight, false));
+      edits.add((
+        w,
+        i - 1,
+        _deletionWeight,
+        false,
+        Edit(EditKind.missing, e[i - 1], ''),
+      ));
       i--;
     } else {
       errors[w]++; // extra symbol said inside this word
-      edits.add((w, i - 1, hProb[j - 1], true));
+      edits.add((
+        w,
+        i - 1,
+        hProb[j - 1],
+        true,
+        Edit(EditKind.extra, '', h[j - 1]),
+      ));
       if (lastHeard[w] < 0) lastHeard[w] = j - 1;
+      firstHeard[w] = j - 1;
       j--;
     }
   }
@@ -240,11 +312,14 @@ FollowResult follow(
 
   final weights = List<double>.filled(words.length, 0);
   final insertedAtEnd = List<int>.filled(words.length, 0);
-  for (final (w, at, weight, inserted) in edits) {
+  final counted = <int, List<Edit>>{};
+  // edits were found walking back: go through them in reading order
+  for (final (w, at, weight, inserted, edit) in edits.reversed) {
     final inEnding = at >= wordEnd[w] - 2 && pausal(w);
     if (inEnding && !inserted) continue;
     if (inEnding && at == wordEnd[w] - 1 && insertedAtEnd[w]++ == 0) continue;
     weights[w] += weight;
+    counted.putIfAbsent(w, () => []).add(edit);
   }
 
   // words reached in full
@@ -284,5 +359,12 @@ FollowResult follow(
     errors.sublist(0, settled),
     cutAt,
     weights.sublist(0, settled),
+    {
+      for (final w in mistakes)
+        w: WordDiff(
+          firstHeard[w] < 0 ? '' : h.substring(firstHeard[w], lastHeard[w] + 1),
+          counted[w] ?? const [],
+        ),
+    },
   );
 }

@@ -60,7 +60,7 @@ enum ReciteState { off, preparing, listening, mistake, error }
 
 enum ReciteError { model, permission, failed }
 
-/// A wrong word the session stopped on.
+/// A wrong word: the one the session stopped on, or the last one marked.
 class ReciteMistake {
   final String surahName;
   final int ayah;
@@ -69,7 +69,16 @@ class ReciteMistake {
   final String word;
   final String? next;
 
-  const ReciteMistake(this.surahName, this.ayah, this.word, this.next);
+  /// Why: what the model heard of the word, and how it differs.
+  final WordDiff why;
+
+  const ReciteMistake(
+    this.surahName,
+    this.ayah,
+    this.word,
+    this.next,
+    this.why,
+  );
 }
 
 class ReciteSession extends ChangeNotifier {
@@ -94,6 +103,8 @@ class ReciteSession extends ChangeNotifier {
 
   ReciteState state = ReciteState.off;
   ReciteError? error;
+  /// Stopped on this one (state mistake), or the last one marked while
+  /// going on.
   ReciteMistake? mistake;
 
   /// The ayah being recited, for the listening bar.
@@ -169,10 +180,8 @@ class ReciteSession extends ChangeNotifier {
   void pageChanged(PageLayout page) {
     if (!active || page.index == _page?.index) return;
     _setPage(page);
-    if (state == ReciteState.mistake) {
-      mistake = null;
-      _setState(ReciteState.listening);
-    }
+    mistake = null;
+    if (state == ReciteState.mistake) _setState(ReciteState.listening);
     notifyListeners();
   }
 
@@ -333,7 +342,8 @@ class ReciteSession extends ChangeNotifier {
       'in ${sw.elapsedMilliseconds} ms, pause=$atPause, '
       'settled ${r.settled}/${expected.length}, errors ${r.errors}, '
       'weights ${[for (final w in r.weights) w.toStringAsFixed(2)]}, '
-      '${mistakeStrictness.value.name} mistakes ${r.mistakes}',
+      '${mistakeStrictness.value.name} mistakes ${r.mistakes}'
+      '${[for (final m in r.mistakes) ' ${expected[m].text}: heard ${r.why[m]!.heard} ${r.why[m]!.edits}'].join()}',
     );
 
     final page = _page!;
@@ -349,16 +359,7 @@ class ReciteSession extends ChangeNotifier {
       _ayahIndex = w.ayahIndex;
       _word = w.word;
       _updateAyahNumber();
-      final a = page.ayahs[w.ayahIndex];
-      final next = firstMistake + 1 < expected.length
-          ? expected[firstMistake + 1]
-          : null;
-      mistake = ReciteMistake(
-        mushaf.surahs[a.surah - 1].nameAr,
-        a.number,
-        w.text,
-        next?.ayahIndex == w.ayahIndex ? next!.text : null,
-      );
+      mistake = _mistakeAt(expected, firstMistake, r);
       recorder.samples.clear();
       _generation++;
       _setState(ReciteState.mistake);
@@ -368,6 +369,7 @@ class ReciteSession extends ChangeNotifier {
     for (final m in mistakes) {
       _markMistake(expected[m]);
     }
+    if (mistakes.isNotEmpty) mistake = _mistakeAt(expected, mistakes.last, r);
     _revealUpTo(expected, r.settled);
 
     // At a pause (or when the audio grows long), move on: the audio is cut
@@ -403,6 +405,19 @@ class ReciteSession extends ChangeNotifier {
         await stop();
       }
     }
+  }
+
+  ReciteMistake _mistakeAt(List<ExpectedWord> expected, int m, FollowResult r) {
+    final w = expected[m];
+    final a = _page!.ayahs[w.ayahIndex];
+    final next = m + 1 < expected.length ? expected[m + 1] : null;
+    return ReciteMistake(
+      mushaf.surahs[a.surah - 1].nameAr,
+      a.number,
+      w.text,
+      next?.ayahIndex == w.ayahIndex ? next!.text : null,
+      r.why[m]!,
+    );
   }
 
   /// Reveals every chunk whose words are among the first [count] expected.

@@ -69,7 +69,47 @@ class ReciteBar extends StatelessWidget {
     onPressed: session.stop,
   );
 
+  /// What the model heard of the word, and each difference that counted.
+  Widget _why(S t, ReciteMistake m, Color color, {double size = 14}) {
+    final reasons = [for (final e in m.why.edits.take(3)) t.editReason(e)];
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: m.why.heard.isEmpty
+                ? t.reciteHeardNothing
+                : t.reciteHeard(m.why.heard),
+            style: TextStyle(fontSize: size + 2),
+          ),
+          if (reasons.isNotEmpty) TextSpan(text: '  ·  ${reasons.join('، ')}'),
+        ],
+      ),
+      style: TextStyle(color: color, fontSize: size),
+    );
+  }
+
   Widget _listening(S t, ColorScheme scheme) {
+    final last = session.mistake;
+    if (last == null) return _listeningRow(t, scheme);
+    // marking and going on: the last mistake stays in view, with its reason
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _listeningRow(t, scheme),
+        const Divider(height: 12),
+        Text(
+          t.reciteLastMistake(
+            last.next == null ? last.word : '${last.word} ${last.next} …',
+          ),
+          style: TextStyle(color: scheme.error, fontSize: 16),
+        ),
+        _why(t, last, scheme.error, size: 13),
+      ],
+    );
+  }
+
+  Widget _listeningRow(S t, ColorScheme scheme) {
     final mic = session.recorder.mic;
     return _row([
       ValueListenableBuilder(
@@ -151,10 +191,20 @@ class ReciteBar extends StatelessWidget {
                 ),
               ),
             ),
-            IconButton(
-              tooltip: t.reciteStop,
+          ],
+        ),
+        const SizedBox(height: 4),
+        _why(t, m, scheme.onErrorContainer),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton.icon(
               icon: const Icon(Icons.stop),
-              color: scheme.onErrorContainer,
+              label: Text(t.reciteStop),
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.onErrorContainer,
+              ),
               onPressed: session.stop,
             ),
             const SizedBox(width: 4),

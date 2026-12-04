@@ -231,6 +231,30 @@ void main() {
         expect(mistakes(h, Strictness.strict), isNotEmpty);
       });
 
+      test('tajweed is not memorization: a missed ikhfa or qalqalah', () {
+        // the reference of 2:4 has a ghunna (ں) and a qalqalah (ڇ)
+        expect(a24.script, contains('ں'));
+        expect(a24.script, contains('ڇ'));
+        final plain = a24.script.replaceAll('ں', 'ن').replaceAll('ڇ', '');
+        expect(mistakes(plain, Strictness.strict), isEmpty);
+      });
+
+      test('the reason: what was heard and each difference', () {
+        final r = follow(
+          expected,
+          said(withWord9(swapVowels(w9, 2))),
+          atPause: true,
+          strictness: Strictness.balanced,
+        );
+        final why = r.why[9]!;
+        expect(why.heard, isNotEmpty);
+        expect(why.edits.length, 2);
+        expect(why.edits.every((e) => e.kind == EditKind.changed), isTrue);
+        // read in order: the first changed harakah of the word comes first
+        expect(why.edits.first.expected, 'َ');
+        expect(why.edits.first.heard, 'ُ');
+      });
+
       test('the ending of the ayah at a pause is forgiven, even strict', () {
         final h = a24.script.substring(0, a24.script.length - 2);
         expect(mistakes(h, Strictness.strict), isEmpty);
