@@ -56,7 +56,7 @@ class S {
 
   // recite to reveal
   String get recite => _t('Recite to reveal', 'اقرأ لتكشف');
-  String get reciteStop => _t('Stop listening', 'أوقف الاستماع');
+  String get reciteStop => _t('Stop listening', 'أوقف التسميع');
   String get recitePreparing => _t('Getting ready…', 'جارٍ التحضير…');
   String reciteListening(int? ayah) => ayah == null
       ? _t('Listening…', 'أستمع…')
