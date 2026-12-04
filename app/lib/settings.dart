@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'i18n.dart';
 import 'layout.dart';
+import 'listen/edition.dart';
 import 'onboarding.dart';
 import 'recite/session.dart';
 
@@ -202,7 +203,8 @@ class SettingsScreen extends StatelessWidget {
             'https://github.com/neon-x-hub/mushaf-shathili-ayah-masks',
             _open,
           ),
-          _Link(t.recitationAudio, 'https://mp3quran.net', _open),
+          if (canListen)
+            _Link(t.recitationAudio, 'https://mp3quran.net', _open),
           _Link(
             t.recitationModel,
             'https://huggingface.co/Hisnlabs/tajweed-v2',

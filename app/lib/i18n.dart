@@ -44,10 +44,15 @@ class S {
   String get showAll => _t('Show all', 'إظهار الكل');
   String get fullscreen => _t('Full screen', 'ملء الشاشة');
   String get exitFullscreen => _t('Exit full screen', 'الخروج من ملء الشاشة');
-  String fullscreenHint(bool memorizing) => memorizing
+  String fullscreenHint(bool memorizing, {bool listen = true}) => memorizing
       ? _t(
           'Tap to reveal · Hold to peek · Back to exit',
           'اضغط للكشف · اضغط مطوَّلًا لتلقي نظرة · زر الرجوع للخروج',
+        )
+      : !listen
+      ? _t(
+          'Swipe to turn pages · Back to exit',
+          'اسحب لتقليب الصفحات · زر الرجوع للخروج',
         )
       : _t(
           'Hold a verse to listen · Swipe to turn pages · Back to exit',
@@ -59,7 +64,8 @@ class S {
   String get listenStop => _t('Stop', 'إيقاف');
   String get tapVerseToListen =>
       _t('Listen, or hold a verse', 'استمع، أو اضغط مطوَّلًا على آية');
-  String get reciterName => _t('Yassin Al-Jazairi', 'ياسين الجزائري');
+  String get reciterName =>
+      _t('Shaykh Yassin Al-Jazairi', 'الشيخ ياسين الجزائري');
   String ayahNumber(int n) => _t('Ayah $n', 'الآية $n');
   String get play => _t('Play', 'تشغيل');
   String get pause => _t('Pause', 'إيقاف مؤقت');
@@ -187,8 +193,8 @@ class S {
   String get pageScans => _t('Page scans', 'صور الصفحات');
   String get ayahPositions => _t('Ayah positions', 'مواضع الآيات');
   String get recitationAudio => _t(
-    'Recitation: Yassin Al-Jazairi, Warsh',
-    'التلاوة: ياسين الجزائري، رواية ورش',
+    'Recitation: Shaykh Yassin Al-Jazairi, Warsh',
+    'التلاوة: الشيخ ياسين الجزائري، رواية ورش',
   );
   String get recitationModel => _t(
     'Recitation model (tajweed-v2, Hisnlabs)',
@@ -197,7 +203,7 @@ class S {
 
   // onboarding
   String get close => _t('Close', 'إغلاق');
-  String get tapToContinue => _t('Tap to continue  ›', 'اضغط للمتابعة  ‹');
+  String get tapToContinue => _t('Tap to continue  ›', 'اضغط للمتابعة  ›');
   String get startMemorizing => _t('Start memorizing', 'ابدأ الحفظ');
   String get welcomeBody => _t(
     'Memorize and revise the Quran on the pages you know.\n'
@@ -279,8 +285,8 @@ class S {
     'اقرأ لتكشف: تنكشف الصفحة وأنت تقرأ، دون إنترنت',
   );
   String get toolListen => _t(
-    'Listen to Yassin Al-Jazairi: hold a verse, or tap the headphones',
-    'استمع إلى ياسين الجزائري: اضغط مطوَّلًا على آية، أو على السماعة',
+    'Listen to Shaykh Yassin Al-Jazairi: hold a verse, or tap the headphones',
+    'استمع إلى الشيخ ياسين الجزائري: اضغط مطوَّلًا على آية، أو على السماعة',
   );
   String get toolsTitle => _t('Your tools', 'أدواتك');
   String get toolsBody => _t(

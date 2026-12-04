@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'i18n.dart';
 import 'layout.dart';
+import 'listen/edition.dart';
 import 'memorize.dart';
 
 const _bg = Color(0xFF173F2F);
@@ -408,7 +409,7 @@ class _Tools extends StatelessWidget {
     final t = S.of(context);
     final items = [
       (Icons.mic, t.toolRecite),
-      (Icons.headphones, t.toolListen),
+      if (canListen) (Icons.headphones, t.toolListen),
       (Icons.undo, t.toolUndo),
       (Icons.restart_alt, t.toolHide),
       (Icons.done_all, t.toolShow),
@@ -416,38 +417,46 @@ class _Tools extends StatelessWidget {
       (Icons.menu_book_outlined, t.toolIndex),
       (Icons.fullscreen, t.toolFullscreen),
     ];
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (icon, text) in items)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.white12,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(icon, color: Colors.white),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      text,
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
+    // shrinks to fit a short screen instead of running into the title
+    return LayoutBuilder(
+      builder: (context, box) => Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(width: box.maxWidth, child: _list(items)),
+        ),
       ),
     );
   }
+
+  Widget _list(List<(IconData, String)> items) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final (icon, text) in items)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white12,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: Colors.white),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  text,
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 enum _Script { still, tapAyahs, tapWaqfs, peek, recite, mistake, interactive }

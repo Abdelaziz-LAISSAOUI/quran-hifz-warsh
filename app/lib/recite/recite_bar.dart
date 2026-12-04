@@ -158,14 +158,6 @@ class ReciteBar extends StatelessWidget {
                     style: TextStyle(color: scheme.outline, fontSize: 12),
                   ),
                 ),
-                // heard on the phone: no internet needed
-                const SizedBox(width: 10),
-                Icon(Icons.wifi_off, size: 14, color: scheme.outline),
-                const SizedBox(width: 4),
-                Text(
-                  t.offline,
-                  style: TextStyle(color: scheme.outline, fontSize: 12),
-                ),
               ],
             ),
           ],

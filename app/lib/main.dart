@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'i18n.dart';
 import 'layout.dart';
+import 'listen/edition.dart';
 import 'listen/listen_bar.dart';
 import 'listen/player.dart';
 import 'memorize.dart';
@@ -219,27 +220,28 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _listenFrom(page, hidden?.ayahIndex ?? 0);
   }
 
-  Widget _listenButton(S t, {Color? color, bool tonal = false}) =>
-      ListenableBuilder(
-        listenable: _player,
-        builder: (context, _) {
-          final on = _player.active;
-          final icon = Icon(on ? Icons.headset_off : Icons.headphones);
-          final tooltip = on ? t.listenStop : t.listen;
-          return tonal
-              ? IconButton.filledTonal(
-                  tooltip: tooltip,
-                  icon: icon,
-                  onPressed: _toggleListen,
-                )
-              : IconButton(
-                  tooltip: tooltip,
-                  color: color,
-                  icon: icon,
-                  onPressed: _toggleListen,
-                );
-        },
-      );
+  Widget _listenButton(S t, {Color? color, bool tonal = false}) => !canListen
+      ? const SizedBox.shrink()
+      : ListenableBuilder(
+          listenable: _player,
+          builder: (context, _) {
+            final on = _player.active;
+            final icon = Icon(on ? Icons.headset_off : Icons.headphones);
+            final tooltip = on ? t.listenStop : t.listen;
+            return tonal
+                ? IconButton.filledTonal(
+                    tooltip: tooltip,
+                    icon: icon,
+                    onPressed: _toggleListen,
+                  )
+                : IconButton(
+                    tooltip: tooltip,
+                    color: color,
+                    icon: icon,
+                    onPressed: _toggleListen,
+                  );
+          },
+        );
 
   @override
   void dispose() {
@@ -441,8 +443,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               onTap: _fullscreen && !_memo.hiding
                                   ? _wakePill
                                   : null,
-                              onAyahHold: (a) =>
-                                  _listenFrom(_mushaf.pages[i], a),
+                              onAyahHold: canListen
+                                  ? (a) => _listenFrom(_mushaf.pages[i], a)
+                                  : null,
                               // while listening a tap shows or hides the
                               // player; the recitation goes on either way
                               onTapInstead: _toggleListenBar,
@@ -519,7 +522,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      t.fullscreenHint(_memo.hiding),
+                      t.fullscreenHint(_memo.hiding, listen: canListen),
                       textAlign: TextAlign.center,
                       textDirection: t.ar
                           ? TextDirection.rtl
@@ -582,23 +585,27 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   /// Reading mode: listen from the top of the page, or tap a verse.
-  Widget _readingControls(S t) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-    child: ListenableBuilder(
-      listenable: _player,
-      builder: (context, _) => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _listenButton(t, tonal: true),
-          const SizedBox(width: 8),
-          Text(
-            _player.active ? t.reciterName : t.tapVerseToListen,
-            style: TextStyle(color: Theme.of(context).colorScheme.outline),
+  Widget _readingControls(S t) => !canListen
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+          child: ListenableBuilder(
+            listenable: _player,
+            builder: (context, _) => Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _listenButton(t, tonal: true),
+                const SizedBox(width: 8),
+                Text(
+                  _player.active ? t.reciterName : t.tapVerseToListen,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
-    ),
-  );
+        );
 
   Widget _controls(S t) {
     final page = _current;

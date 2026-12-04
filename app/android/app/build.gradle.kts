@@ -51,6 +51,14 @@ android {
         }
     }
 
+    // Two editions, same app id (one replaces the other, keeping progress):
+    // full has the reciter's audio inside, lite has none.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") { dimension = "edition" }
+        create("lite") { dimension = "edition" }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")

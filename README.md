@@ -9,12 +9,20 @@ listen to you.
 
 > 📴 **Works fully offline.** No internet, no account, no server. Your phone
 > itself listens to your recitation and checks it, and your voice never leaves
-> it. The whole Quran recited by Yassin Al-Jazairi is inside the app too.
+> it. The whole Quran recited by Shaykh Yassin Al-Jazairi is inside the app too.
 > Revise on a plane, in the masjid, or anywhere without a signal.
 
 **[⬇ Download the latest APK](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/releases/latest)**
-(Android 7+, arm64, ~540 MB with the recitation model and the whole
-recitation inside, so nothing is downloaded later). Try it on the surahs you know and
+(Android 7+, arm64). Pick one of the two editions: everything else is the same,
+and nothing is downloaded later.
+
+| Edition | Size | |
+|---|---|---|
+| `hifz-…-full-arm64.apk` | ~540 MB | with the whole Quran recited by Shaykh Yassin Al-Jazairi, to listen to |
+| `hifz-…-lite-arm64.apk` | ~116 MB | without the recitation, for phones short on space |
+
+Both are the same app: installing one over the other keeps your progress. Try
+it on the surahs you know and
 [tell us how it went](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/issues).
 
 <p align="center">
@@ -49,7 +57,7 @@ recitation inside, so nothing is downloaded later). Try it on the surahs you kno
 - **Memorization, not tajweed.** Madd lengths, ghunna, qalqalah, imala and
   tasheel don't count against you, and the ending of a word at a waqf is
   forgiven.
-- **Listen to a reciter, offline.** The whole Quran by **Yassin Al-Jazairi**
+- **Listen to a reciter, offline.** The whole Quran by **Shaykh Yassin Al-Jazairi**
   (Warsh) is in the app. Hold a verse in reading mode, or tap the
   headphones: play, pause, ±5 s, seek, previous/next ayah, and repeat each
   ayah 1, 2, 3 times or forever. The recitation flows on as recorded, never
@@ -110,7 +118,7 @@ mushaf page.
     <td width="33%" valign="top">
       <img src="docs/intro/8-tools.png" width="240" alt="Your tools"><br>
       <b>8. Your tools</b><br>
-      Swipe to turn pages, right to left like a printed mushaf. Recite to reveal (offline), undo, hide or show the page, switch to plain reading, jump to any surah, full screen.
+      Swipe to turn pages, right to left like a printed mushaf. Recite to reveal (offline), listen to Shaykh Yassin Al-Jazairi (hold a verse, or tap the headphones), undo, hide or show the page, switch to plain reading, jump to any surah, full screen.
     </td>
     <td width="33%" valign="top">
       <img src="docs/intro/9-your-turn.gif" width="240" alt="Your turn"><br>
@@ -142,7 +150,7 @@ it is, and whether a mistake stops you or is marked in red as you go on.
   حسب درجة الدقة التي تختارها. ترى الكلمة الصحيحة وما سُمع منك، ويمكنك إيقاف
   اكتشاف الأخطاء.
 - **الحفظ لا التجويد:** لا تُحسب عليك المدود ولا الغنة ولا القلقلة ولا الإمالة.
-- **استمع إلى القارئ دون إنترنت:** القرآن كاملًا بصوت **ياسين الجزائري** برواية
+- **استمع إلى القارئ دون إنترنت:** القرآن كاملًا بصوت **الشيخ ياسين الجزائري** برواية
   ورش، داخل التطبيق. اضغط مطوَّلًا على آية في وضع القراءة أو على السماعة:
   تشغيل وإيقاف، ±5 ثوانٍ، التنقل بين الآيات، وتكرار الآية مرة أو مرتين أو ثلاثًا
   أو بلا توقف. وفي وضع الحفظ تنكشف كل آية عند تلاوتها فترى ما تسمع.
@@ -150,7 +158,10 @@ it is, and whether a mistake stops you or is marked in red as you go on.
   الآيات الطويلة. اضغط مطوَّلًا لترى ما يلي فقط.
 
 **[⬇ حمّل التطبيق](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/releases/latest)**
-وجرّبه على السور التي تحفظها، ثم
+واختر إحدى النسختين: `hifz-…-full-arm64.apk` (حوالي 540 ميغابايت) وفيها القرآن كاملًا
+بصوت الشيخ ياسين الجزائري للاستماع، أو `hifz-…-lite-arm64.apk` (حوالي 116 ميغابايت)
+دون التلاوة، للهواتف ذات المساحة المحدودة. وكل ما عدا ذلك واحد، وتثبيت إحداهما
+فوق الأخرى يحفظ تقدّمك. جرّبه على السور التي تحفظها، ثم
 [أخبرنا برأيك](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/issues).
 
 ## How recite to reveal works
@@ -218,7 +229,7 @@ Waqfs come from the Warsh text (a word ending in ۖ) and are placed on the page
 by finding the printed ص over that word: 4,868 of the 4,885 waqfs inside an
 ayah are found; the other 17 simply merge with the next stretch.
 
-- Recitation audio: Yassin Al-Jazairi (Warsh 'an Nafi'), the surah recordings
+- Recitation audio: Shaykh Yassin Al-Jazairi (Warsh 'an Nafi'), the surah recordings
   and ayah timings of [mp3quran.net](https://mp3quran.net) (reciter 14). The
   timings follow the Madani count of Warsh (6,214 ayat) and the app the Kufi
   count of its layout (6,236), so `tools/cut_audio.py` aligns each timed
@@ -250,12 +261,14 @@ ayah are found; the other 17 simply merge with the next stretch.
 
 ```sh
 spike/tajweed/setup.sh   # downloads the model into app/assets/models (not committed)
-# and the recitation into app/assets/audio: see Data sources
+# and the recitation into app/assets/audio (full edition only): see Data sources
 export BOT=false   # stops the Flutter tool hanging on a cloud-metadata probe on this network
 cd app
 flutter test
-flutter run                     # phone connected with USB debugging
-flutter build apk --release --split-per-abi
+flutter run --flavor full       # phone connected with USB debugging
+# two editions (lib/listen/edition.dart): full has the recitation, lite has none
+flutter build apk --release --flavor full --split-per-abi --target-platform android-arm64
+flutter build apk --release --flavor lite --split-per-abi --target-platform android-arm64
 # release builds are signed with the key named in app/android/key.properties
 # (storeFile, storePassword, keyAlias, keyPassword; never committed);
 # without that file they fall back to the debug key
@@ -276,7 +289,7 @@ flutter test tool/gen_icons_test.dart   # regenerate logo / launcher icons
 - Undo / hide all / show all from the bottom bar. Tapping after the page is
   fully revealed moves on to the next page.
 - The eye icon switches between memorize and plain reading.
-- The headphones play Yassin Al-Jazairi from the next hidden ayah; each ayah
+- The headphones play Shaykh Yassin Al-Jazairi from the next hidden ayah; each ayah
   is revealed as it starts (undo, hide all and show all wait until you stop
   listening). In reading mode, hold any verse to play from it. While
   listening, a tap on the page hides or shows the player (it does not
