@@ -40,6 +40,39 @@ listen to you.
   to peek at the whole page, undo, hide or show all, full screen, surah index.
 - **Arabic and English**, with a short illustrated introduction on first launch.
 
+## A quick tour
+
+This is the introduction the app shows on first launch (replay it any time
+from Settings). Each step plays a live demo on a real mushaf page.
+
+1. **Hifz.** Memorize and revise the Quran on the pages you know.
+   *Mushaf Al-Shathili · Warsh 'an Nafi'.*
+2. **Every page starts hidden.** Each block is a piece of a line, with a break
+   wherever a verse ends. The shape of the page stays, so your visual memory
+   can do its work.
+3. **Recite, then tap.** Recite the highlighted verse from memory, then tap
+   anywhere on the page to check yourself. The next verse lights up.
+4. **Long verse? Go line by line.** Switch to Line mode to reveal one line at a
+   time, even for a verse that fills the whole page.
+5. **Stuck? Hold to peek.** Press and hold to see the whole page. Let go and it
+   hides again, and your progress is kept.
+6. **Recite, and the page opens.** Tap the mic and recite as you normally
+   would. Each line opens as soon as you have said it, then the next page.
+   Nobody needs to listen: it all happens on your phone, even offline.
+7. **Corrected when you slip.** A skipped, added or changed word, even a
+   harakah, is caught. You see the right word and what was heard. Choose how
+   strict it is in Settings, or turn it off.
+8. **Your tools.** Swipe to turn pages, right to left like a printed mushaf.
+   - 🎙 Recite to reveal: lines open as you recite
+   - ↶ Undo the last reveal
+   - ⟲ Hide the page again
+   - ✓✓ Show the whole page
+   - 👁 Switch between memorizing and plain reading
+   - 📖 Jump to any surah
+   - ⛶ Full screen: just you and the page
+9. **Your turn.** Tap the page to reveal the start of Al-Baqarah, verse by
+   verse.
+
 ## بالعربية
 
 **حفظ** تطبيق مجاني ومفتوح المصدر لأندرويد، لحفظ القرآن ومراجعته على صفحات
