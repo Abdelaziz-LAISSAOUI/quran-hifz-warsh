@@ -201,6 +201,9 @@ cd app
 flutter test
 flutter run                     # phone connected with USB debugging
 flutter build apk --release --split-per-abi
+# release builds are signed with the key named in app/android/key.properties
+# (storeFile, storePassword, keyAlias, keyPassword; never committed);
+# without that file they fall back to the debug key
 flutter test tool/gen_icons_test.dart   # regenerate logo / launcher icons
 ```
 
