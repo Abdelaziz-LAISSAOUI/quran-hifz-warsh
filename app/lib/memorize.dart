@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'layout.dart';
 
-enum RevealMode { ayah, line }
+/// What a tap reveals: the whole ayah, or up to its next waqf (the ص).
+enum RevealMode { ayah, waqf }
 
 /// Which chunks of one page are visible, plus an undo history.
 class PageReveal {
@@ -38,6 +39,9 @@ class PageReveal {
 class MemorizeController extends ChangeNotifier {
   RevealMode mode;
   bool hiding;
+
+  /// Held down: the next unit shows until let go.
+  bool peeking = false;
   final Map<int, PageReveal> _pages = {};
 
   MemorizeController({this.mode = RevealMode.ayah, this.hiding = true});
@@ -50,10 +54,9 @@ class MemorizeController extends ChangeNotifier {
     final r = of(page);
     for (final c in page.chunks) {
       if (r.revealed.contains(c.id)) continue;
-      if (mode == RevealMode.line) return [c.id];
-      return page.ayahs[c.ayahIndex].chunkIds
-          .where((id) => !r.revealed.contains(id))
-          .toList();
+      final ayah = page.ayahs[c.ayahIndex];
+      final unit = mode == RevealMode.waqf ? ayah.parts[c.part] : ayah.chunkIds;
+      return unit.where((id) => !r.revealed.contains(id)).toList();
     }
     return const [];
   }
@@ -108,6 +111,12 @@ class MemorizeController extends ChangeNotifier {
     hiding = h;
     notifyListeners();
   }
+
+  void setPeeking(bool p) {
+    if (peeking == p) return;
+    peeking = p;
+    notifyListeners();
+  }
 }
 
 /// A mushaf page with memorization masks painted on top.
@@ -134,8 +143,6 @@ class MushafPageView extends StatefulWidget {
 }
 
 class _MushafPageViewState extends State<MushafPageView> {
-  bool _peeking = false;
-
   void _tap() {
     widget.onTap?.call();
     final c = widget.controller;
@@ -151,9 +158,9 @@ class _MushafPageViewState extends State<MushafPageView> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _tap,
-          onLongPressStart: (_) => setState(() => _peeking = true),
-          onLongPressEnd: (_) => setState(() => _peeking = false),
-          onLongPressCancel: () => setState(() => _peeking = false),
+          onLongPressStart: (_) => widget.controller.setPeeking(true),
+          onLongPressEnd: (_) => widget.controller.setPeeking(false),
+          onLongPressCancel: () => widget.controller.setPeeking(false),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -169,7 +176,6 @@ class _MushafPageViewState extends State<MushafPageView> {
                   painter: _MaskPainter(
                     page: widget.page,
                     controller: widget.controller,
-                    peeking: _peeking,
                   ),
                 ),
               ),
@@ -184,13 +190,8 @@ class _MushafPageViewState extends State<MushafPageView> {
 class _MaskPainter extends CustomPainter {
   final PageLayout page;
   final MemorizeController controller;
-  final bool peeking;
 
-  _MaskPainter({
-    required this.page,
-    required this.controller,
-    required this.peeking,
-  });
+  _MaskPainter({required this.page, required this.controller});
 
   static const _mask = Color(0xFFEDE4D3);
   static const _maskNext = Color(0xFFDCCBA8);
@@ -200,10 +201,12 @@ class _MaskPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (!controller.hiding || peeking) return;
+    if (!controller.hiding) return;
     final revealed = controller.of(page).revealed;
     final mistakes = controller.of(page).mistakes;
     final next = controller.nextUnit(page).toSet();
+    // a peek shows only the next unit
+    final peeked = controller.peeking ? next : const <int>{};
     final fill = Paint()..color = _mask;
     final fillNext = Paint()..color = _maskNext;
     final stroke = Paint()
@@ -214,7 +217,7 @@ class _MaskPainter extends CustomPainter {
     // and a break wherever an ayah ends mid-line.
     const gapX = 2.0, gapY = 1.5;
     for (final c in page.chunks) {
-      final hidden = !revealed.contains(c.id);
+      final hidden = !revealed.contains(c.id) && !peeked.contains(c.id);
       if (!hidden && !mistakes.contains(c.id)) continue;
       final r = RRect.fromRectAndRadius(
         Rect.fromLTRB(

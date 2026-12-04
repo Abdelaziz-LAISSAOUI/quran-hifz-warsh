@@ -10,7 +10,10 @@ Output:
     pages[i]: {
       img:   "page0004.png" (source scan, stretch to 1488x2207 aspect),
       lines: [[line, top, bottom], ...]          normalized y of each text line
-      ayahs: [[surah, ayah, [[line, left, right], ...]], ...]  normalized x per line segment
+      ayahs: [[surah, ayah, [[line, left, right], ...], [[word, line, x], ...]], ...]
+             normalized x per line segment, then the waqfs inside the ayah
+             (from data/waqf.json, made by tools/find_waqf.py): the waqf word's
+             index and where its piece of line ends
       headers:   [[top, bottom]],  basmalas: [[line, top, bottom, left, right]]
     }
 """
@@ -21,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 r4 = lambda v: round(v, 4)
 
 mapping = json.load(gzip.open(ROOT / 'source/surah_ayah_mapping.json.gz'))
+waqf = json.load(open(ROOT / 'data/waqf.json'))
 by_page = collections.defaultdict(list)
 surahs = []
 for s in mapping['surahs']:
@@ -43,7 +47,8 @@ for p in range(606):
             segs.append([s['line'], r4(s['x_left_norm']), r4(s['x_right_norm'])])
             t, b = lines.get(s['line'], (1, 0))
             lines[s['line']] = (min(t, s['y_top_norm']), max(b, s['y_bottom_norm']))
-        ayahs.append([n['surah_number'], n['ayah_number'], segs])
+        key = f"{n['surah_number']}:{n['ayah_number']}"
+        ayahs.append([n['surah_number'], n['ayah_number'], segs, waqf.get(key, [])])
     H = d['dimensions']['height']
     pages.append(dict(
         img=f'page{p + 4:04d}.png',
@@ -57,7 +62,7 @@ for p in range(606):
 total = sum(len(p['ayahs']) for p in pages)
 assert total == 6236, total
 out = ROOT / 'data/layout.json'
-out.write_text(json.dumps(dict(version=1, aspect=[1488, 2207], surahs=surahs, pages=pages),
+out.write_text(json.dumps(dict(version=2, aspect=[1488, 2207], surahs=surahs, pages=pages),
                           ensure_ascii=False, separators=(',', ':')))
 print(f'wrote {out} ({out.stat().st_size/1e6:.2f} MB): {len(pages)} pages, {total} ayahs')
 

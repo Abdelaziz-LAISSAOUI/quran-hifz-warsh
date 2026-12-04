@@ -1,8 +1,8 @@
 // Which words of an ayah sit on which of its lines (chunks) on the page.
 //
-// The page layout only gives each line's width, so the words are spread over
-// the ayah's chunks in proportion to their printed length: a word belongs to
-// the chunk its middle falls in.
+// The page layout gives each piece's width and where the waqfs are, so the
+// words between two waqfs are spread over the pieces in proportion to their
+// printed length: a word belongs to the piece its middle falls in.
 
 import '../layout.dart';
 
@@ -23,12 +23,38 @@ int _printedLength(String word) {
 
 /// For each chunk of [ayah], how many of its [words] must be said before the
 /// chunk can be shown (its last word, counted from 1).
+///
+/// Where the ayah's waqfs are known, each stretch between two of them is
+/// exact: only the words inside one stretch are spread over its chunks.
 List<int> wordsNeededPerChunk(PageLayout page, Ayah ayah, List<String> words) {
-  final chunks = [for (final id in ayah.chunkIds) page.chunks[id]];
-  if (words.isEmpty) return [for (final _ in chunks) 0];
-  final widths = [for (final c in chunks) c.rect.width];
+  if (words.isEmpty) return [for (final _ in ayah.chunkIds) 0];
+  final needed = <int>[];
+  var start = 0;
+  for (var p = 0; p < ayah.parts.length; p++) {
+    final end = p < ayah.waqfWords.length
+        ? (ayah.waqfWords[p] + 1).clamp(start, words.length)
+        : words.length;
+    needed.addAll(_spread(page, ayah.parts[p], words, start, end));
+    start = end;
+  }
+  return needed;
+}
+
+/// Words [start, end) spread over [chunkIds]: for each chunk, the words
+/// (counted from the ayah's first, from 1) needed to show it.
+List<int> _spread(
+  PageLayout page,
+  List<int> chunkIds,
+  List<String> words,
+  int start,
+  int end,
+) {
+  final widths = [for (final id in chunkIds) page.chunks[id].rect.width];
+  if (end <= start) return [for (final _ in widths) end];
   final totalWidth = widths.fold(0.0, (a, b) => a + b);
-  final lengths = [for (final w in words) _printedLength(w) + 1];
+  final lengths = [
+    for (var w = start; w < end; w++) _printedLength(words[w]) + 1,
+  ];
   final totalLength = lengths.fold(0, (a, b) => a + b);
 
   // chunk of each word: the one its middle falls in
@@ -45,14 +71,14 @@ List<int> wordsNeededPerChunk(PageLayout page, Ayah ayah, List<String> words) {
   }
 
   final needed = <int>[];
-  for (var k = 0; k < chunks.length; k++) {
-    var n = needed.isEmpty ? 1 : needed.last; // a chunk without words
-    for (var w = 0; w < words.length; w++) {
-      if (chunkOf[w] == k) n = w + 1;
+  for (var k = 0; k < widths.length; k++) {
+    var n = needed.isEmpty ? start + 1 : needed.last; // a chunk without words
+    for (var w = 0; w < lengths.length; w++) {
+      if (chunkOf[w] == k) n = start + w + 1;
     }
     needed.add(n);
   }
-  needed[needed.length - 1] = words.length; // the ayah's end, with its number
+  needed[needed.length - 1] = end; // the stretch's end: its waqf or the ayah's
   return needed;
 }
 

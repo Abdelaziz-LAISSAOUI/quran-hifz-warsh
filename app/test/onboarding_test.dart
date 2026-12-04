@@ -66,10 +66,10 @@ void main() {
     await launch(t, lang: 'ar', onboarded: true);
     expect(find.byType(OnboardingScreen), findsNothing);
     final ayah = t.getCenter(find.text('آية'));
-    final line = t.getCenter(find.text('سطر'));
+    final waqf = t.getCenter(find.text('وقف'));
     final settings = t.getCenter(find.byTooltip('الإعدادات والمساعدة'));
     final width = t.view.physicalSize.width / t.view.devicePixelRatio;
-    expect(ayah.dx, lessThan(line.dx)); // same order as English
+    expect(ayah.dx, lessThan(waqf.dx)); // same order as English
     expect(ayah.dx, lessThan(width / 2)); // mode switch still bottom-left
     expect(settings.dx, greaterThan(width / 2)); // actions still top-right
   });

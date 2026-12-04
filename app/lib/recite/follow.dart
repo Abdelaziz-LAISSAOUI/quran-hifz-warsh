@@ -151,12 +151,11 @@ const _edit = 10, _leading = 3, _trailing = 5;
 bool isMistake(int length, int errors) =>
     length > 0 && errors >= math.max(2, (length / 2).ceil());
 
-bool _wrong(Strictness s, int length, int errors, double weight) =>
-    switch (s) {
-      Strictness.lenient => isMistake(length, errors),
-      Strictness.balanced => weight >= 1.4,
-      Strictness.strict => weight >= 0.75,
-    };
+bool _wrong(Strictness s, int length, int errors, double weight) => switch (s) {
+  Strictness.lenient => isMistake(length, errors),
+  Strictness.balanced => weight >= 1.4,
+  Strictness.strict => weight >= 0.75,
+};
 
 /// Aligns [heard] with [words]. [atPause]: the audio ends in a pause, so the
 /// reciter stopped at the end of a word and every word reached is settled;

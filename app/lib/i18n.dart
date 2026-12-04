@@ -34,7 +34,7 @@ class S {
 
   // reader
   String get ayah => _t('Ayah', 'آية');
-  String get line => _t('Line', 'سطر');
+  String get waqf => _t('Waqf', 'وقف');
   String get surahIndex => _t('Surah index', 'فهرس السور');
   String get readingMode => _t('Reading mode', 'وضع القراءة');
   String get memorizeMode => _t('Memorize mode', 'وضع الحفظ');
@@ -67,8 +67,7 @@ class S {
     'راجع هذه الكلمة · $surah، الآية $ayah',
   );
   String get reciteContinue => _t('Continue', 'تابع');
-  String reciteHeard(String heard) =>
-      _t('Heard: $heard', 'سُمِع: $heard');
+  String reciteHeard(String heard) => _t('Heard: $heard', 'سُمِع: $heard');
   String get reciteHeardNothing =>
       _t('Heard: nothing', 'لم يُسمع شيء من الكلمة');
 
@@ -108,10 +107,8 @@ class S {
     'The recitation model could not be loaded.',
     'تعذّر تحميل نموذج التحقق من القراءة.',
   );
-  String get reciteFailed => _t(
-    'Listening stopped because of an error.',
-    'توقف الاستماع بسبب خطأ.',
-  );
+  String get reciteFailed =>
+      _t('Listening stopped because of an error.', 'توقف الاستماع بسبب خطأ.');
 
   // settings: recitation
   String get detectMistakes => _t('Detect mistakes', 'اكتشاف الأخطاء');
@@ -190,12 +187,24 @@ class S {
     'احفظ القرآن وراجعه على صفحات المصحف التي تعرفها.\n'
         'مصحف الشاذلي · رواية ورش عن نافع',
   );
+  String get offlineBadge => _t(
+    'Works offline · nothing leaves your phone',
+    'يعمل دون إنترنت · لا يخرج شيء من هاتفك',
+  );
+  String get offline => _t('Offline', 'دون إنترنت');
+  String get offlineAbout => _t(
+    'Works fully offline: no internet, no account. Your recitation is heard '
+        'on your phone and never leaves it.',
+    'يعمل دون إنترنت تمامًا، ودون حساب. تُسمَع قراءتك على هاتفك '
+        'ولا تخرج منه أبدًا.',
+  );
   String get hiddenTitle =>
       _t('Every page starts hidden', 'كل صفحة تبدأ مخفية');
   String get hiddenBody => _t(
-    'Each block is a piece of a line, with a break wherever a verse ends. '
-        'The shape of the page stays, so your visual memory can do its work.',
-    'كل كتلة جزء من سطر، مع فاصل حيث تنتهي كل آية. '
+    'Each block is a piece of a line, with a break wherever a verse ends '
+        'or there is a waqf. The shape of the page stays, so your visual '
+        'memory can do its work.',
+    'كل كتلة جزء من سطر، مع فاصل حيث تنتهي كل آية أو يكون وقف. '
         'يبقى شكل الصفحة ظاهرًا لتعمل ذاكرتك البصرية.',
   );
   String get tapTitle => _t('Recite, then tap', 'اقرأ ثم اضغط');
@@ -205,31 +214,32 @@ class S {
     'اقرأ الآية المظلَّلة من حفظك، ثم اضغط في أي مكان على الصفحة '
         'لتتحقق من قراءتك. ثم تُضاء الآية التالية.',
   );
-  String get lineTitle =>
-      _t('Long verse? Go line by line', 'آية طويلة؟ اكشفها سطرًا سطرًا');
-  String get lineBody => _t(
-    'Switch to Line mode to reveal one line at a time, even for a verse '
-        'that fills the whole page.',
-    'اختر وضع «سطر» لتكشف سطرًا واحدًا في كل مرة، '
-        'حتى في آية تملأ الصفحة كلها.',
+  String get waqfTitle =>
+      _t('Long verse? Go waqf by waqf', 'آية طويلة؟ اكشفها وقفًا وقفًا');
+  String get waqfBody => _t(
+    'Switch to Waqf mode and each tap reveals up to the next waqf, the ص '
+        'over a word. Even a verse that fills the whole page goes one '
+        'stretch at a time.',
+    'اختر وضع «وقف» فتكشف كل ضغطة إلى الوقف التالي، علامة ص فوق الكلمة. '
+        'حتى الآية التي تملأ الصفحة تُكشف مقطعًا مقطعًا.',
   );
   String get peekTitle =>
       _t('Stuck? Hold to peek', 'نسيت؟ اضغط مطوَّلًا لتلقي نظرة');
   String get peekBody => _t(
-    'Press and hold to see the whole page. Let go and it hides again, '
-        'and your progress is kept.',
-    'اضغط مطوَّلًا لترى الصفحة كاملة. ارفع إصبعك فتُخفى من جديد، '
-        'ويبقى تقدّمك محفوظًا.',
+    'Press and hold to see what comes next: the next ayah, or up to the '
+        'next waqf. Let go and it hides again, and your progress is kept.',
+    'اضغط مطوَّلًا لترى ما يلي: الآية التالية، أو إلى الوقف التالي. '
+        'ارفع إصبعك فيُخفى من جديد، ويبقى تقدّمك محفوظًا.',
   );
   String get reciteTitle =>
       _t('Recite, and the page opens', 'اقرأ، فتنكشف الصفحة');
   String get reciteBody => _t(
-    'Tap the mic and recite as you normally would. Each line opens as soon '
-        'as you have said it, then the next page. Nobody needs to listen: '
-        'it all happens on your phone, even offline.',
-    'اضغط على الميكروفون واقرأ كعادتك. ينكشف كل سطر بمجرد أن تقرأه، '
-        'ثم الصفحة التالية. لا تحتاج إلى من يسمّع لك: '
-        'كل شيء يجري على هاتفك، حتى دون إنترنت.',
+    'Tap the mic and recite as you normally would. The page opens as you '
+        'say it, then the next page. Nobody needs to listen, and no internet '
+        'either: your phone listens, and your voice never leaves it.',
+    'اضغط على الميكروفون واقرأ كعادتك. تنكشف الصفحة وأنت تقرأ، '
+        'ثم الصفحة التالية. لا تحتاج إلى من يسمّع لك، ولا إلى إنترنت: '
+        'هاتفك هو الذي يسمعك، وصوتك لا يخرج منه.',
   );
   String get correctTitle =>
       _t('Corrected when you slip', 'يصحّح لك عند الخطأ');
@@ -247,8 +257,8 @@ class S {
     'سُمِع: يُومَنُونَ  ·  فتحة بدل كسرة',
   );
   String get toolRecite => _t(
-    'Recite to reveal: lines open as you recite',
-    'اقرأ لتكشف: تنكشف الأسطر وأنت تقرأ',
+    'Recite to reveal: the page opens as you recite, offline',
+    'اقرأ لتكشف: تنكشف الصفحة وأنت تقرأ، دون إنترنت',
   );
   String get toolsTitle => _t('Your tools', 'أدواتك');
   String get toolsBody => _t(

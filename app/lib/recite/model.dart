@@ -16,7 +16,8 @@ import 'mel.dart';
 const modelAsset = 'assets/models/tajweed-v2-int8.onnx';
 const riwayaWarsh = 1; // the model's riwaya input: 0 = Hafs, 1 = Warsh
 
-const _lead = sampleRate * 4 ~/ 10; // 0.4 s: training clips start and end in silence
+const _lead =
+    sampleRate * 4 ~/ 10; // 0.4 s: training clips start and end in silence
 const _maxFrames = 3000;
 
 /// The longest piece fed to the model: 30 s minus the silence around it.

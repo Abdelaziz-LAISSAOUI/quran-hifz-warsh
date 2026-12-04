@@ -13,9 +13,9 @@ import 'package:hifz/recite/model.dart';
 import 'package:hifz/recite/reference.dart';
 
 void main() {
-  final fixture =
-      jsonDecode(File('test/fixtures/tajweed.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final fixture = jsonDecode(
+    File('test/fixtures/tajweed.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final reference = Reference.parse(
     File('assets/reference-warsh.json').readAsStringSync(),
   );
@@ -78,8 +78,10 @@ void main() {
     // 20 symbols a second
     HeardScript said(String s) =>
         HeardScript(s, [for (var k = 0; k < s.length; k++) k * 0.05]);
-    String part(AyahRef a, int from, [int? to]) =>
-        a.script.substring(a.spans[from].$1, a.spans[(to ?? a.words.length) - 1].$2);
+    String part(AyahRef a, int from, [int? to]) => a.script.substring(
+      a.spans[from].$1,
+      a.spans[(to ?? a.words.length) - 1].$2,
+    );
 
     test('professional reciters: the ayah is settled at the pause', () {
       for (final h in heard.values) {
@@ -92,7 +94,11 @@ void main() {
 
     test('a basmala or the isti\'adha before the ayah is ignored', () {
       final basmala = reference.of(1, 1)!.script;
-      final r = follow(expected, said(basmala + heard.values.first), atPause: true);
+      final r = follow(
+        expected,
+        said(basmala + heard.values.first),
+        atPause: true,
+      );
       expect(r.settled, n24);
       expect(r.mistakes, isEmpty);
     });
@@ -128,7 +134,9 @@ void main() {
     });
 
     test('a wrong word just before a pause waits for what comes next', () {
-      final wrong = reference.of(114, 1)!.script; // قُلْ أَعُوذُ بِرَبِّ النَّاسِ
+      final wrong = reference
+          .of(114, 1)!
+          .script; // قُلْ أَعُوذُ بِرَبِّ النَّاسِ
       final r = follow(expected, said(part(a24, 0, 4) + wrong), atPause: true);
       expect(r.settled, 4);
       expect(r.mistakes, isEmpty);
@@ -159,8 +167,10 @@ void main() {
       final end4 = part(a24, 0, 4).length;
       expect(cut, greaterThan((end4 - 2) * 0.05));
       expect(cut, lessThan((end4 + 1) * 0.05));
-      expect(follow(expected, said(a24.script), atPause: true).cutAt,
-          double.infinity);
+      expect(
+        follow(expected, said(a24.script), atPause: true).cutAt,
+        double.infinity,
+      );
     });
 
     group('strictness', () {
@@ -187,11 +197,9 @@ void main() {
       List<int> mistakes(String h, Strictness s, {List<double>? probs}) =>
           follow(
             expected,
-            HeardScript(
-              h,
-              [for (var k = 0; k < h.length; k++) k * 0.05],
-              probs,
-            ),
+            HeardScript(h, [
+              for (var k = 0; k < h.length; k++) k * 0.05,
+            ], probs),
             atPause: true,
             strictness: s,
           ).mistakes;
@@ -281,7 +289,12 @@ void main() {
           chunks.length,
           ayahs.length,
           s[0] as int,
-          Rect.fromLTRB((s[1] as num).toDouble(), 0, (s[2] as num).toDouble(), 1),
+          Rect.fromLTRB(
+            (s[1] as num).toDouble(),
+            0,
+            (s[2] as num).toDouble(),
+            1,
+          ),
         );
         chunks.add(c);
         ids.add(c.id);

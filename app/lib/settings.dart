@@ -54,9 +54,7 @@ class SettingsScreen extends StatelessWidget {
             builder: (context, detect, _) => SwitchListTile(
               secondary: const Icon(Icons.record_voice_over_outlined),
               title: Text(t.detectMistakes),
-              subtitle: Text(
-                detect ? t.detectMistakesOn : t.detectMistakesOff,
-              ),
+              subtitle: Text(detect ? t.detectMistakesOn : t.detectMistakesOff),
               value: detect,
               onChanged: (v) => detectMistakes.value = v,
             ),
@@ -74,24 +72,14 @@ class SettingsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      72,
-                      8,
-                      16,
-                      4,
-                    ),
+                    padding: const EdgeInsetsDirectional.fromSTEB(72, 8, 16, 4),
                     child: Text(
                       t.strictness,
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      72,
-                      0,
-                      16,
-                      0,
-                    ),
+                    padding: const EdgeInsetsDirectional.fromSTEB(72, 0, 16, 0),
                     child: SegmentedButton<Strictness>(
                       showSelectedIcon: false,
                       segments: [
@@ -114,21 +102,11 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      72,
-                      6,
-                      16,
-                      8,
-                    ),
+                    padding: const EdgeInsetsDirectional.fromSTEB(72, 6, 16, 8),
                     child: Text(t.strictnessSub(level.index), style: muted),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      72,
-                      8,
-                      16,
-                      0,
-                    ),
+                    padding: const EdgeInsetsDirectional.fromSTEB(72, 8, 16, 0),
                     child: Text(
                       t.onMistake,
                       style: Theme.of(context).textTheme.titleSmall,
@@ -205,6 +183,10 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.wifi_off),
+            title: Text(t.offlineAbout),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),

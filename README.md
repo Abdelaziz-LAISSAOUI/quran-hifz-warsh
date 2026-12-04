@@ -7,24 +7,33 @@ the real pages of the **Mushaf Al-Shathili (Warsh 'an Nafi')**. Recite, and the
 page opens as you go. Slip, and it shows you the right word. Nobody needs to
 listen to you.
 
+> 📴 **Works fully offline.** No internet, no account, no server. Your phone
+> itself listens to your recitation and checks it, and your voice never leaves
+> it. Revise on a plane, in the masjid, or anywhere without a signal.
+
 **[⬇ Download the latest APK](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/releases/latest)**
-(Android 7+, arm64). Try it on the surahs you know and
+(Android 7+, arm64, ~115 MB with the recitation model inside, so nothing is
+downloaded later). Try it on the surahs you know and
 [tell us how it went](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/issues).
 
 <p align="center">
-  <img src="docs/intro/6-recite.gif" width="240" alt="Lines open as you recite">
+  <img src="docs/intro/6-recite.gif" width="240" alt="The page opens as you recite, offline">
   &nbsp;
   <img src="docs/intro/7-corrected.gif" width="240" alt="A mistake: the right word and what was heard">
 </p>
 
 ## What it offers
 
+- **Fully offline, fully private.** Everything, mistake detection included,
+  runs on your phone: no internet, no account, and no audio is ever sent
+  anywhere. Checking 5 s of recitation takes about 0.1 s on a recent phone. A
+  Bluetooth or wired headset mic is used when one is connected.
 - **The real mushaf page.** Verses are hidden on the actual page scan, one block
   per piece of line, so the shape of the page stays and your visual memory
   works as it does with a printed mushaf.
 - **Recite to reveal.** Tap the mic and recite normally, without stopping
-  after each ayah. Each line opens as soon as you have said it, and the next
-  page follows.
+  after each ayah. The page opens as you say it, exactly at each waqf, and
+  the next page follows.
 - **Corrected when you slip.** A skipped, added or changed word is caught.
   Choose how strict it is:
   - *Lenient*: a skipped or clearly changed word.
@@ -39,11 +48,9 @@ listen to you.
 - **Memorization, not tajweed.** Madd lengths, ghunna, qalqalah, imala and
   tasheel don't count against you, and the ending of a word at a waqf is
   forgiven.
-- **Private and offline.** The recitation model runs on your phone. No account,
-  no internet, and no audio leaves the device. A Bluetooth or wired headset mic
-  is used when one is connected.
-- **Tap to reveal too.** Reveal by ayah, or line by line for long verses. Hold
-  to peek at the whole page, undo, hide or show all, full screen, surah index.
+- **Tap to reveal too.** Reveal by ayah, or waqf by waqf (up to the next ص)
+  for long verses. Hold to peek at just what comes next, undo, hide or show
+  all, full screen, surah index.
 - **Arabic and English**, with a short illustrated introduction on first launch.
 
 ## A quick tour
@@ -57,12 +64,12 @@ mushaf page.
     <td width="33%" valign="top">
       <img src="docs/intro/1-welcome.gif" width="240" alt="Hifz"><br>
       <b>1. Hifz</b><br>
-      Memorize and revise the Quran on the pages you know.<br><i>Mushaf Al-Shathili · Warsh 'an Nafi'.</i>
+      Memorize and revise the Quran on the pages you know.<br><i>Mushaf Al-Shathili · Warsh 'an Nafi'.</i><br><b>Works offline · nothing leaves your phone.</b>
     </td>
     <td width="33%" valign="top">
       <img src="docs/intro/2-hidden.gif" width="240" alt="Every page starts hidden"><br>
       <b>2. Every page starts hidden</b><br>
-      Each block is a piece of a line, with a break wherever a verse ends. The shape of the page stays, so your visual memory can do its work.
+      Each block is a piece of a line, with a break wherever a verse ends or there is a waqf. The shape of the page stays, so your visual memory can do its work.
     </td>
     <td width="33%" valign="top">
       <img src="docs/intro/3-tap.gif" width="240" alt="Recite, then tap"><br>
@@ -72,19 +79,19 @@ mushaf page.
   </tr>
   <tr>
     <td width="33%" valign="top">
-      <img src="docs/intro/4-line.gif" width="240" alt="Long verse? Go line by line"><br>
-      <b>4. Long verse? Go line by line</b><br>
-      Switch to Line mode to reveal one line at a time, even for a verse that fills the whole page.
+      <img src="docs/intro/4-waqf.gif" width="240" alt="Long verse? Go waqf by waqf"><br>
+      <b>4. Long verse? Go waqf by waqf</b><br>
+      Switch to Waqf mode and each tap reveals up to the next waqf, the ص over a word. Even a verse that fills the whole page goes one stretch at a time.
     </td>
     <td width="33%" valign="top">
       <img src="docs/intro/5-peek.gif" width="240" alt="Stuck? Hold to peek"><br>
       <b>5. Stuck? Hold to peek</b><br>
-      Press and hold to see the whole page. Let go and it hides again, and your progress is kept.
+      Press and hold to see what comes next: the next ayah, or up to the next waqf. Let go and it hides again, and your progress is kept.
     </td>
     <td width="33%" valign="top">
       <img src="docs/intro/6-recite.gif" width="240" alt="Recite, and the page opens"><br>
       <b>6. Recite, and the page opens</b><br>
-      Tap the mic and recite as you normally would. Each line opens as soon as you have said it, then the next page. Nobody needs to listen: it all happens on your phone, even offline.
+      Tap the mic and recite as you normally would. The page opens as you say it, then the next page. Nobody needs to listen, and no internet either: your phone listens, and your voice never leaves it.
     </td>
   </tr>
   <tr>
@@ -96,7 +103,7 @@ mushaf page.
     <td width="33%" valign="top">
       <img src="docs/intro/8-tools.png" width="240" alt="Your tools"><br>
       <b>8. Your tools</b><br>
-      Swipe to turn pages, right to left like a printed mushaf. Recite to reveal, undo, hide or show the page, switch to plain reading, jump to any surah, full screen.
+      Swipe to turn pages, right to left like a printed mushaf. Recite to reveal (offline), undo, hide or show the page, switch to plain reading, jump to any surah, full screen.
     </td>
     <td width="33%" valign="top">
       <img src="docs/intro/9-your-turn.gif" width="240" alt="Your turn"><br>
@@ -116,15 +123,20 @@ it is, and whether a mistake stops you or is marked in red as you go on.
 **حفظ** تطبيق مجاني ومفتوح المصدر لأندرويد، لحفظ القرآن ومراجعته على صفحات
 **مصحف الشاذلي برواية ورش عن نافع** كما تعرفها.
 
+> 📴 **يعمل دون إنترنت تمامًا.** لا إنترنت، ولا حساب، ولا خادم. هاتفك نفسه
+> يسمع قراءتك ويصحّحها، وصوتك لا يخرج منه أبدًا. راجع في الطائرة أو في المسجد
+> أو في أي مكان لا تصله الشبكة.
+
 - **صفحة المصحف الحقيقية:** تُخفى الآيات على صورة الصفحة نفسها، فيبقى شكلها
   وتعمل ذاكرتك البصرية.
 - **اقرأ لتكشف:** اضغط على الميكروفون واقرأ كعادتك دون توقف بعد كل آية،
-  فينكشف كل سطر بمجرد قراءته، ثم الصفحة التالية.
+  فتنكشف الصفحة وأنت تقرأ، عند كل وقف بدقة، ثم الصفحة التالية.
 - **يصحّح لك عند الخطأ:** الكلمة المتروكة أو الزائدة أو المتغيرة، حتى الحركة
   حسب درجة الدقة التي تختارها. ترى الكلمة الصحيحة وما سُمع منك، ويمكنك إيقاف
   اكتشاف الأخطاء.
 - **الحفظ لا التجويد:** لا تُحسب عليك المدود ولا الغنة ولا القلقلة ولا الإمالة.
-- **خاص ودون إنترنت:** النموذج يعمل على هاتفك، ولا يخرج أي صوت منه.
+- **اكشف بالضغط أيضًا:** آية آية، أو وقفًا وقفًا (إلى علامة ص التالية) في
+  الآيات الطويلة. اضغط مطوَّلًا لترى ما يلي فقط.
 
 **[⬇ حمّل التطبيق](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/releases/latest)**
 وجرّبه على السور التي تحفظها، ثم
@@ -162,6 +174,7 @@ app/            Flutter app (Android)
   tool/gen_icons_test.dart  renders it to launcher icons + assets/logo.png + docs/logo.png
   assets/             generated: layout.json + 606 page scans + reference-warsh.json
                       (do not edit); models/ gets the ONNX model from setup.sh
+tools/find_waqf.py    finds each waqf's ص on the scans -> data/waqf.json
 tools/build_data.py   builds data/layout.json and copies assets into the app
 spike/tajweed/        model download (setup.sh), Warsh phonetic reference
                       (build_reference.py), desktop recorder and checker
@@ -185,8 +198,14 @@ git clone --depth 1 https://github.com/neon-x-hub/mushaf-shathili.git source/mus
 git clone --depth 1 https://github.com/neon-x-hub/mushaf-shathili-ayah-masks.git source/ayah-masks
 curl -L -o source/surah_ayah_mapping.json.gz \
   https://github.com/neon-x-hub/mushaf-shathili-ayah-masks/releases/download/v2.0.0/surah_ayah_mapping.json.gz
+pip install opencv-python-headless numpy   # for find_waqf.py only
+python3 tools/find_waqf.py    # data/waqf.json (committed; needs data/layout.json)
 python3 tools/build_data.py
 ```
+
+Waqfs come from the Warsh text (a word ending in ۖ) and are placed on the page
+by finding the printed ص over that word: 4,868 of the 4,885 waqfs inside an
+ayah are found; the other 17 simply merge with the next stretch.
 
 - Recitation model: [Hisnlabs/tajweed-v2](https://huggingface.co/Hisnlabs/tajweed-v2) (Apache-2.0),
   and the Warsh text from [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api)
@@ -209,12 +228,15 @@ flutter test tool/gen_icons_test.dart   # regenerate logo / launcher icons
 
 ## How memorize mode works
 
-- A hidden page shows a block for each piece of a verse on each line, so the
-  page's shape (where verses end) stays visible.
+- A hidden page shows a block for each piece of a verse on each line, cut
+  again at every waqf, so the page's shape (where verses end) stays visible.
 - **Tap** anywhere on the page to reveal the next unit (highlighted block).
   - **Ayah** mode reveals a whole verse.
-  - **Line** mode reveals one line-piece at a time, which suits long verses.
-- **Press and hold** to peek at the whole page; letting go hides it again.
+  - **Waqf** mode reveals up to the next waqf (the ص over a word), which
+    suits long verses.
+- **Press and hold** to peek at the next unit only; letting go hides it again.
+- Recite to reveal opens each block once its words are said; a stretch
+  between two waqfs opens exactly on its waqf word.
 - Undo / hide all / show all from the bottom bar. Tapping after the page is
   fully revealed moves on to the next page.
 - The eye icon switches between memorize and plain reading.

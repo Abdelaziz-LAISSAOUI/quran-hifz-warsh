@@ -68,9 +68,8 @@ class Samples {
   }
 
   /// A copy of the samples.
-  Float32List copy() => Float32List.fromList(
-    Float32List.sublistView(_data, _start, _end),
-  );
+  Float32List copy() =>
+      Float32List.fromList(Float32List.sublistView(_data, _start, _end));
 
   void dropFront(int n) => _start = math.min(_end, _start + n);
 

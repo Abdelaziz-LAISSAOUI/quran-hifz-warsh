@@ -59,14 +59,14 @@ final _stories = <_Story>[
     ),
   ),
   _Story(
-    (t) => t.lineTitle,
-    (t) => t.lineBody,
-    const Duration(seconds: 9),
+    (t) => t.waqfTitle,
+    (t) => t.waqfBody,
+    const Duration(seconds: 10),
     (m, p) => _PageDemo(
       mushaf: m,
       page: _longPage,
       paused: p,
-      script: _Script.tapLines,
+      script: _Script.tapWaqfs,
     ),
   ),
   _Story(
@@ -354,9 +354,48 @@ class _Welcome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(48),
-      child: Image.asset('assets/logo.png', width: 200, height: 200),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(48),
+          child: Image.asset('assets/logo.png', width: 200, height: 200),
+        ),
+        const SizedBox(height: 28),
+        const OfflineBadge(),
+      ],
+    ),
+  );
+}
+
+/// "Works offline · nothing leaves your phone", on a dark background.
+class OfflineBadge extends StatelessWidget {
+  const OfflineBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    decoration: BoxDecoration(
+      color: Colors.white12,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Colors.white24),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.wifi_off, color: Colors.white, size: 20),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            S.of(context).offlineBadge,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -410,7 +449,7 @@ class _Tools extends StatelessWidget {
   }
 }
 
-enum _Script { still, tapAyahs, tapLines, peek, recite, mistake, interactive }
+enum _Script { still, tapAyahs, tapWaqfs, peek, recite, mistake, interactive }
 
 /// In the mistake demo: the ayah said wrong (2:3, يُومِنُونَ) and its line.
 const _mistakeAyah = 2;
@@ -448,12 +487,17 @@ class _PageDemoState extends State<_PageDemo> {
   void initState() {
     super.initState();
     _memo = MemorizeController(
-      mode: widget.script == _Script.tapLines
-          ? RevealMode.line
+      mode: widget.script == _Script.tapWaqfs
+          ? RevealMode.waqf
           : RevealMode.ayah,
     );
+    if (widget.script == _Script.peek) {
+      // two ayat recited: a peek shows only the third
+      _memo.revealNext(_page);
+      _memo.revealNext(_page);
+    }
     final step = switch (widget.script) {
-      _Script.tapLines => 450,
+      _Script.tapWaqfs => 600,
       _Script.peek => 500,
       _Script.recite || _Script.mistake => 900,
       _ => 1100,
@@ -476,7 +520,7 @@ class _PageDemoState extends State<_PageDemo> {
     _tick++;
     switch (widget.script) {
       case _Script.tapAyahs:
-      case _Script.tapLines:
+      case _Script.tapWaqfs:
         final next = _memo.nextUnit(_page);
         if (next.isEmpty) {
           _memo.hideAll(_page); // loop
@@ -499,7 +543,7 @@ class _PageDemoState extends State<_PageDemo> {
             _holding = hold;
             _finger = hold ? const Offset(.5, .55) : null;
           });
-          _memo.setHiding(!hold);
+          _memo.setPeeking(hold);
         }
       case _Script.recite:
         // lines open one after another, at a reciting pace
@@ -661,6 +705,13 @@ class _DemoBar extends StatelessWidget {
                       style: const TextStyle(color: _bg, fontSize: 14),
                     ),
                   ),
+                  const Icon(Icons.wifi_off, color: Colors.black54, size: 14),
+                  const SizedBox(width: 4),
+                  Text(
+                    t.offline,
+                    style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  ),
+                  const SizedBox(width: 12),
                   const Icon(Icons.stop, color: _bg, size: 20),
                 ],
               ),

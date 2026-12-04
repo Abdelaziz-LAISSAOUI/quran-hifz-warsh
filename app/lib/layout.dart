@@ -18,14 +18,16 @@ class Surah {
   Surah(this.number, this.nameAr, this.nameEn, this.ayahCount, this.firstPage);
 }
 
-/// One horizontal piece of an ayah on a single line: the smallest thing we hide/reveal.
+/// One horizontal piece of an ayah on a single line, cut again at each waqf:
+/// the smallest thing we hide/reveal.
 class Chunk {
   final int id; // index in reading order on the page
   final int ayahIndex; // index into PageLayout.ayahs
   final int line; // 1-based line number
   final Rect rect; // normalized cover rectangle
+  final int part; // index into Ayah.parts: which stretch between waqfs
 
-  Chunk(this.id, this.ayahIndex, this.line, this.rect);
+  Chunk(this.id, this.ayahIndex, this.line, this.rect, [this.part = 0]);
 }
 
 class Ayah {
@@ -33,7 +35,20 @@ class Ayah {
   final int number;
   final List<int> chunkIds;
 
-  Ayah(this.surah, this.number, this.chunkIds);
+  /// The ayah's stretches between waqfs (the ص over a word), in reading
+  /// order: chunk ids, together making up [chunkIds].
+  final List<List<int>> parts;
+
+  /// For each part but the last, the index of the word it ends with.
+  final List<int> waqfWords;
+
+  Ayah(
+    this.surah,
+    this.number,
+    this.chunkIds, [
+    List<List<int>>? parts,
+    this.waqfWords = const [],
+  ]) : parts = parts ?? [chunkIds];
 }
 
 class PageLayout {
@@ -93,20 +108,58 @@ class Mushaf {
     final chunks = <Chunk>[];
     for (final a in p['ayahs']) {
       final ids = <int>[];
-      for (final s in a[2]) {
-        final line = s[0] as int;
+      final parts = <List<int>>[[]];
+      final waqfWords = <int>[];
+      final cuts = a.length > 3 ? a[3] as List : const [];
+      var next = 0; // next cut
+      void add(int line, double left, double right) {
         final (top, bottom) = cover[line]!;
-        final rect = Rect.fromLTRB(
-          (s[1] as num).toDouble(),
-          top,
-          (s[2] as num).toDouble(),
-          bottom,
+        final rect = Rect.fromLTRB(left, top, right, bottom);
+        final c = Chunk(
+          chunks.length,
+          ayahs.length,
+          line,
+          rect,
+          parts.length - 1,
         );
-        final c = Chunk(chunks.length, ayahs.length, line, rect);
         chunks.add(c);
         ids.add(c.id);
+        parts.last.add(c.id);
       }
-      ayahs.add(Ayah(a[0], a[1], ids));
+
+      // Lines read right to left: each cut ends a piece at its x.
+      const eps = 0.004;
+      for (final s in a[2]) {
+        final line = s[0] as int;
+        final left = (s[1] as num).toDouble();
+        var right = (s[2] as num).toDouble();
+        while (next < cuts.length && cuts[next][1] == line) {
+          final x = (cuts[next][2] as num).toDouble();
+          final word = cuts[next][0] as int;
+          next++;
+          if (x <= left + eps) {
+            if (right - left > eps) add(line, left, right);
+            right = left;
+          } else if (x < right - eps) {
+            add(line, x, right);
+            right = x;
+          }
+          if (parts.last.isEmpty) {
+            // nothing since the last waqf: the two are one
+            if (waqfWords.isNotEmpty) waqfWords.last = word;
+          } else {
+            parts.add([]);
+            waqfWords.add(word);
+          }
+        }
+        if (right - left > eps) add(line, left, right);
+      }
+      if (parts.length > 1 && parts.last.isEmpty) {
+        // a waqf at the very end of the ayah's text
+        parts.removeLast();
+        waqfWords.removeLast();
+      }
+      ayahs.add(Ayah(a[0], a[1], ids, parts, waqfWords));
     }
     return PageLayout(index, p['img'], ayahs, chunks);
   }

@@ -494,7 +494,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             showSelectedIcon: false,
             segments: [
               ButtonSegment(value: RevealMode.ayah, label: Text(t.ayah)),
-              ButtonSegment(value: RevealMode.line, label: Text(t.line)),
+              ButtonSegment(value: RevealMode.waqf, label: Text(t.waqf)),
             ],
             selected: {_memo.mode},
             onSelectionChanged: (s) {

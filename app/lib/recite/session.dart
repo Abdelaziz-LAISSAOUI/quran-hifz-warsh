@@ -103,6 +103,7 @@ class ReciteSession extends ChangeNotifier {
 
   ReciteState state = ReciteState.off;
   ReciteError? error;
+
   /// Stopped on this one (state mistake), or the last one marked while
   /// going on.
   ReciteMistake? mistake;
