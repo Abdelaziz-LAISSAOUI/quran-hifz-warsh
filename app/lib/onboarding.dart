@@ -408,6 +408,7 @@ class _Tools extends StatelessWidget {
     final t = S.of(context);
     final items = [
       (Icons.mic, t.toolRecite),
+      (Icons.headphones, t.toolListen),
       (Icons.undo, t.toolUndo),
       (Icons.restart_alt, t.toolHide),
       (Icons.done_all, t.toolShow),

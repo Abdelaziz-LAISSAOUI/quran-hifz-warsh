@@ -9,11 +9,12 @@ listen to you.
 
 > 📴 **Works fully offline.** No internet, no account, no server. Your phone
 > itself listens to your recitation and checks it, and your voice never leaves
-> it. Revise on a plane, in the masjid, or anywhere without a signal.
+> it. The whole Quran recited by Yassin Al-Jazairi is inside the app too.
+> Revise on a plane, in the masjid, or anywhere without a signal.
 
 **[⬇ Download the latest APK](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/releases/latest)**
-(Android 7+, arm64, ~115 MB with the recitation model inside, so nothing is
-downloaded later). Try it on the surahs you know and
+(Android 7+, arm64, ~540 MB with the recitation model and the whole
+recitation inside, so nothing is downloaded later). Try it on the surahs you know and
 [tell us how it went](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/issues).
 
 <p align="center">
@@ -48,6 +49,12 @@ downloaded later). Try it on the surahs you know and
 - **Memorization, not tajweed.** Madd lengths, ghunna, qalqalah, imala and
   tasheel don't count against you, and the ending of a word at a waqf is
   forgiven.
+- **Listen to a reciter, offline.** The whole Quran by **Yassin Al-Jazairi**
+  (Warsh) is in the app. Hold a verse in reading mode, or tap the
+  headphones: play, pause, ±5 s, seek, previous/next ayah, and repeat each
+  ayah 1, 2, 3 times or forever. The recitation flows on as recorded, never
+  cut between ayat, and the page turns with it. In memorize mode each ayah is revealed as it is recited, so you see
+  what you hear.
 - **Tap to reveal too.** Reveal by ayah, or waqf by waqf (up to the next ص)
   for long verses. Hold to peek at just what comes next, undo, hide or show
   all, full screen, surah index.
@@ -135,6 +142,10 @@ it is, and whether a mistake stops you or is marked in red as you go on.
   حسب درجة الدقة التي تختارها. ترى الكلمة الصحيحة وما سُمع منك، ويمكنك إيقاف
   اكتشاف الأخطاء.
 - **الحفظ لا التجويد:** لا تُحسب عليك المدود ولا الغنة ولا القلقلة ولا الإمالة.
+- **استمع إلى القارئ دون إنترنت:** القرآن كاملًا بصوت **ياسين الجزائري** برواية
+  ورش، داخل التطبيق. اضغط مطوَّلًا على آية في وضع القراءة أو على السماعة:
+  تشغيل وإيقاف، ±5 ثوانٍ، التنقل بين الآيات، وتكرار الآية مرة أو مرتين أو ثلاثًا
+  أو بلا توقف. وفي وضع الحفظ تنكشف كل آية عند تلاوتها فترى ما تسمع.
 - **اكشف بالضغط أيضًا:** آية آية، أو وقفًا وقفًا (إلى علامة ص التالية) في
   الآيات الطويلة. اضغط مطوَّلًا لترى ما يلي فقط.
 
@@ -207,6 +218,30 @@ Waqfs come from the Warsh text (a word ending in ۖ) and are placed on the page
 by finding the printed ص over that word: 4,868 of the 4,885 waqfs inside an
 ayah are found; the other 17 simply merge with the next stretch.
 
+- Recitation audio: Yassin Al-Jazairi (Warsh 'an Nafi'), the surah recordings
+  and ayah timings of [mp3quran.net](https://mp3quran.net) (reciter 14). The
+  timings follow the Madani count of Warsh (6,214 ayat) and the app the Kufi
+  count of its layout (6,236), so `tools/cut_audio.py` aligns each timed
+  stretch with the text using the recitation model and places the ayah ends
+  only the app has in the pause between words. The app plays each surah whole
+  and only seeks by these times (`data/audio-cuts.tsv`), so nothing is cut.
+  `tools/check_audio.py` heard every ayah (cut out with `--clips`) and
+  compared it with its text. (The per-ayah files of
+  QuranHub/quran-audio-warsh-aljazaery were tried first: some ayat are missing
+  or shifted there.)
+
+  ```sh
+  mkdir -p source/audio-mp3quran && cd source/audio-mp3quran
+  for s in $(seq -f %03g 1 114); do
+    curl -sO https://cdn.mp3quran.net/audio/yassen-jazairi/r1/$s.mp3
+    curl -s -o t$s.json "https://www.mp3quran.net/api/v3/ayat_timing?surah=$((10#$s))&read=14"
+  done
+  cd ../..
+  spike/tajweed/.venv/bin/python tools/cut_audio.py            # data/audio-cuts.tsv (committed, ~2 h)
+  spike/tajweed/.venv/bin/python tools/cut_audio.py --encode   # app/assets/audio/SSS.opus (not committed)
+  spike/tajweed/.venv/bin/python tools/cut_audio.py --clips /tmp/ayat
+  spike/tajweed/.venv/bin/python tools/check_audio.py /tmp/ayat
+  ```
 - Recitation model: [Hisnlabs/tajweed-v2](https://huggingface.co/Hisnlabs/tajweed-v2) (Apache-2.0),
   and the Warsh text from [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api)
   for the phonetic reference.
@@ -215,6 +250,7 @@ ayah are found; the other 17 simply merge with the next stretch.
 
 ```sh
 spike/tajweed/setup.sh   # downloads the model into app/assets/models (not committed)
+# and the recitation into app/assets/audio: see Data sources
 export BOT=false   # stops the Flutter tool hanging on a cloud-metadata probe on this network
 cd app
 flutter test
@@ -240,6 +276,13 @@ flutter test tool/gen_icons_test.dart   # regenerate logo / launcher icons
 - Undo / hide all / show all from the bottom bar. Tapping after the page is
   fully revealed moves on to the next page.
 - The eye icon switches between memorize and plain reading.
+- The headphones play Yassin Al-Jazairi from the next hidden ayah; each ayah
+  is revealed as it starts (undo, hide all and show all wait until you stop
+  listening). In reading mode, hold any verse to play from it. While
+  listening, a tap on the page hides or shows the player (it does not
+  reveal); the recitation goes on, so you can see the whole page.
+  Listening and recite to reveal never run together: starting one stops the
+  other.
 
 ## Roadmap ideas
 
@@ -247,6 +290,5 @@ flutter test tool/gen_icons_test.dart   # regenerate logo / launcher icons
 2. Revision scheduler (spaced repetition) driven by those scores, per page or per verse.
 3. Progress map: which pages/surahs are memorized and how strong each one is.
 4. Hints: show the first word of the hidden verse.
-5. Audio recitation (Warsh) to listen to the revealed verse.
-6. Tajweed remarks (madd, ghunna, qalqalah) as a separate, optional check.
-7. Dark mode, juz/hizb navigation (thumun markers are already in the dataset).
+5. Tajweed remarks (madd, ghunna, qalqalah) as a separate, optional check.
+6. Dark mode, juz/hizb navigation (thumun markers are already in the dataset).

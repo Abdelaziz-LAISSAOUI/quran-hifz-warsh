@@ -1,5 +1,6 @@
 // Hide / reveal logic and the page widget that paints the masks.
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'layout.dart';
@@ -42,6 +43,9 @@ class MemorizeController extends ChangeNotifier {
 
   /// Held down: the next unit shows until let go.
   bool peeking = false;
+
+  /// The ayah the reciter is playing: (page index, chunk ids), highlighted.
+  (int, Set<int>)? playing;
   final Map<int, PageReveal> _pages = {};
 
   MemorizeController({this.mode = RevealMode.ayah, this.hiding = true});
@@ -112,6 +116,11 @@ class MemorizeController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setPlaying(PageLayout? page, List<int> ids) {
+    playing = page == null ? null : (page.index, ids.toSet());
+    notifyListeners();
+  }
+
   void setPeeking(bool p) {
     if (peeking == p) return;
     peeking = p;
@@ -129,6 +138,13 @@ class MushafPageView extends StatefulWidget {
   /// Called on every tap, before the reveal logic (e.g. to wake overlays).
   final VoidCallback? onTap;
 
+  /// Takes the tap instead of the reveal when it returns true (e.g. to
+  /// show or hide the player while listening).
+  final bool Function()? onTapInstead;
+
+  /// In reading mode, a long press on an ayah: its index in the page.
+  final void Function(int ayahIndex)? onAyahHold;
+
   const MushafPageView({
     super.key,
     required this.mushaf,
@@ -136,6 +152,8 @@ class MushafPageView extends StatefulWidget {
     required this.controller,
     required this.onPageComplete,
     this.onTap,
+    this.onAyahHold,
+    this.onTapInstead,
   });
 
   @override
@@ -143,11 +161,29 @@ class MushafPageView extends StatefulWidget {
 }
 
 class _MushafPageViewState extends State<MushafPageView> {
-  void _tap() {
+  void _tap(Offset at, Size size) {
     widget.onTap?.call();
+    if (widget.onTapInstead?.call() ?? false) return;
     final c = widget.controller;
     if (!c.hiding) return;
     if (!c.revealNext(widget.page)) widget.onPageComplete();
+  }
+
+  /// Memorize mode: peek. Reading mode: listen from the ayah held.
+  void _hold(Offset at, Size size) {
+    final c = widget.controller;
+    if (c.hiding) {
+      c.setPeeking(true);
+      return;
+    }
+    final x = at.dx / size.width, y = at.dy / size.height;
+    for (final chunk in widget.page.chunks) {
+      if (chunk.rect.contains(Offset(x, y))) {
+        HapticFeedback.selectionClick();
+        widget.onAyahHold?.call(chunk.ayahIndex);
+        return;
+      }
+    }
   }
 
   @override
@@ -155,31 +191,33 @@ class _MushafPageViewState extends State<MushafPageView> {
     return Center(
       child: AspectRatio(
         aspectRatio: widget.mushaf.aspect,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _tap,
-          onLongPressStart: (_) => widget.controller.setPeeking(true),
-          onLongPressEnd: (_) => widget.controller.setPeeking(false),
-          onLongPressCancel: () => widget.controller.setPeeking(false),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(
-                'assets/pages/${widget.page.image}',
-                fit: BoxFit.fill,
-                filterQuality: FilterQuality.medium,
-                gaplessPlayback: true,
-              ),
-              ListenableBuilder(
-                listenable: widget.controller,
-                builder: (context, _) => CustomPaint(
-                  painter: _MaskPainter(
-                    page: widget.page,
-                    controller: widget.controller,
+        child: LayoutBuilder(
+          builder: (context, box) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (d) => _tap(d.localPosition, box.biggest),
+            onLongPressStart: (d) => _hold(d.localPosition, box.biggest),
+            onLongPressEnd: (_) => widget.controller.setPeeking(false),
+            onLongPressCancel: () => widget.controller.setPeeking(false),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/pages/${widget.page.image}',
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                ),
+                ListenableBuilder(
+                  listenable: widget.controller,
+                  builder: (context, _) => CustomPaint(
+                    painter: _MaskPainter(
+                      page: widget.page,
+                      controller: widget.controller,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -198,9 +236,34 @@ class _MaskPainter extends CustomPainter {
   static const _outline = Color(0xFFCDBB98);
   static const _mistake = Color(0x33D32F2F);
   static const _mistakeOutline = Color(0xAAD32F2F);
+  static const _playing = Color(0x2E2E6B4F);
 
   @override
   void paint(Canvas canvas, Size size) {
+    _paintMasks(canvas, size);
+    // the ayah being recited by the reciter, in every mode
+    final playing = controller.playing;
+    if (playing != null && playing.$1 == page.index) {
+      final fill = Paint()..color = _playing;
+      for (final id in playing.$2) {
+        final r = page.chunks[id].rect;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(
+              r.left * size.width + 2,
+              r.top * size.height + 1.5,
+              r.right * size.width - 2,
+              r.bottom * size.height - 1.5,
+            ),
+            const Radius.circular(5),
+          ),
+          fill,
+        );
+      }
+    }
+  }
+
+  void _paintMasks(Canvas canvas, Size size) {
     if (!controller.hiding) return;
     final revealed = controller.of(page).revealed;
     final mistakes = controller.of(page).mistakes;

@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'i18n.dart';
 import 'layout.dart';
+import 'listen/listen_bar.dart';
+import 'listen/player.dart';
 import 'memorize.dart';
 import 'onboarding.dart';
 import 'recite/recite_bar.dart';
@@ -121,6 +123,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
   late final PageController _pager;
   late final MemorizeController _memo;
   late final ReciteSession _recitation;
+  late final ListenPlayer _player;
+
+  /// The player bar; a tap on the page hides it, the recitation goes on.
+  bool _listenBarShown = true;
   late int _page;
 
   // Full screen: no app bar, no controls, system bars hidden. A small pill
@@ -150,7 +156,90 @@ class _ReaderScreenState extends State<ReaderScreen> {
       memo: _memo,
       onPageDone: _nextPage,
     );
+    _player = ListenPlayer(_mushaf)
+      ..repeat = widget.prefs.getInt('repeat') ?? 1
+      ..onAyahStart = _onListenAyah
+      ..addListener(_onPlayerChanged);
   }
+
+  /// The reciter starts an ayah: show its page, and in memorize mode reveal
+  /// it, so you see what you hear.
+  void _onListenAyah(PageLayout page, int ayahIndex) {
+    if (page.index != _page) {
+      _pager.animateToPage(
+        page.index,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOut,
+      );
+    }
+    final ids = page.ayahs[ayahIndex].chunkIds;
+    if (_memo.hiding) {
+      final hidden = [
+        for (final id in ids)
+          if (!_memo.of(page).revealed.contains(id)) id,
+      ];
+      if (hidden.isNotEmpty) _memo.reveal(page, hidden);
+    }
+    _memo.setPlaying(page, ids);
+  }
+
+  void _onPlayerChanged() {
+    if (!_player.active && _memo.playing != null) _memo.setPlaying(null, []);
+    if (_player.repeat != (widget.prefs.getInt('repeat') ?? 1)) {
+      widget.prefs.setInt('repeat', _player.repeat);
+    }
+  }
+
+  /// Play from [ayahIndex] of [page] on (the reciter and the mic can't both
+  /// be on).
+  void _listenFrom(PageLayout page, int ayahIndex) {
+    _recitation.stop();
+    setState(() => _listenBarShown = true);
+    _player.select(page, ayahIndex);
+    if (_fullscreen) _wakePill();
+  }
+
+  /// While listening, a tap on the page shows or hides the player bar
+  /// (instead of revealing); false when not listening.
+  bool _toggleListenBar() {
+    if (!_player.active) return false;
+    setState(() => _listenBarShown = !_listenBarShown);
+    return true;
+  }
+
+  /// The listen button: from the next hidden ayah in memorize mode, from the
+  /// page's first ayah otherwise; stop if already playing.
+  void _toggleListen() {
+    if (_player.active) {
+      _player.stop();
+      return;
+    }
+    final page = _current;
+    final hidden = _memo.hiding ? _memo.firstHidden(page) : null;
+    _listenFrom(page, hidden?.ayahIndex ?? 0);
+  }
+
+  Widget _listenButton(S t, {Color? color, bool tonal = false}) =>
+      ListenableBuilder(
+        listenable: _player,
+        builder: (context, _) {
+          final on = _player.active;
+          final icon = Icon(on ? Icons.headset_off : Icons.headphones);
+          final tooltip = on ? t.listenStop : t.listen;
+          return tonal
+              ? IconButton.filledTonal(
+                  tooltip: tooltip,
+                  icon: icon,
+                  onPressed: _toggleListen,
+                )
+              : IconButton(
+                  tooltip: tooltip,
+                  color: color,
+                  icon: icon,
+                  onPressed: _toggleListen,
+                );
+        },
+      );
 
   @override
   void dispose() {
@@ -160,6 +249,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
     _pager.dispose();
     _recitation.dispose();
+    _player.dispose();
     _memo.dispose();
     super.dispose();
   }
@@ -208,6 +298,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (_recitation.active) {
       _recitation.stop();
     } else {
+      _player.stop();
       _recitation.start(_current);
     }
     if (_fullscreen) _wakePill();
@@ -350,6 +441,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               onTap: _fullscreen && !_memo.hiding
                                   ? _wakePill
                                   : null,
+                              onAyahHold: (a) =>
+                                  _listenFrom(_mushaf.pages[i], a),
+                              // while listening a tap shows or hides the
+                              // player; the recitation goes on either way
+                              onTapInstead: _toggleListenBar,
                             ),
                           ),
                         ),
@@ -371,17 +467,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 ? MediaQuery.paddingOf(context).bottom
                                 : 0),
                         child: ListenableBuilder(
-                          listenable: _recitation,
-                          builder: (context, _) => _recitation.active
-                              ? Center(
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 520,
-                                    ),
-                                    child: ReciteBar(session: _recitation),
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
+                          listenable: Listenable.merge([_recitation, _player]),
+                          builder: (context, _) => Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 520),
+                              child: _recitation.active
+                                  ? ReciteBar(session: _recitation)
+                                  : _player.active && _listenBarShown
+                                  ? ListenBar(player: _player, mushaf: _mushaf)
+                                  : const SizedBox.shrink(),
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -389,9 +485,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 ),
                 if (!_fullscreen)
                   ListenableBuilder(
-                    listenable: _memo,
+                    listenable: Listenable.merge([_memo, _player]),
                     builder: (context, _) =>
-                        _memo.hiding ? _controls(t) : const SizedBox(height: 8),
+                        _memo.hiding ? _controls(t) : _readingControls(t),
                   ),
               ],
             ),
@@ -439,7 +535,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: ListenableBuilder(
-                listenable: _memo,
+                listenable: Listenable.merge([_memo, _player]),
                 builder: (context, _) {
                   final page = _current;
                   final shown = _memo.of(page).revealed.length;
@@ -452,7 +548,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           color: fg,
                           disabledColor: Colors.white38,
                           icon: const Icon(Icons.undo),
-                          onPressed: shown == 0
+                          // while listening the reciter decides what shows
+                          onPressed: shown == 0 || _player.active
                               ? null
                               : () {
                                   _memo.undo(page);
@@ -465,6 +562,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         '${surah.nameAr}  ·  ${page.number}',
                         style: const TextStyle(color: fg, fontSize: 15),
                       ),
+                      _listenButton(t, color: fg),
                       if (_memo.hiding) _micButton(t, color: fg),
                       IconButton(
                         tooltip: t.exitFullscreen,
@@ -483,45 +581,75 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
+  /// Reading mode: listen from the top of the page, or tap a verse.
+  Widget _readingControls(S t) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+    child: ListenableBuilder(
+      listenable: _player,
+      builder: (context, _) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          _listenButton(t, tonal: true),
+          const SizedBox(width: 8),
+          Text(
+            _player.active ? t.reciterName : t.tapVerseToListen,
+            style: TextStyle(color: Theme.of(context).colorScheme.outline),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Widget _controls(S t) {
     final page = _current;
     final shown = _memo.of(page).revealed.length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      child: Row(
-        children: [
-          SegmentedButton<RevealMode>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(value: RevealMode.ayah, label: Text(t.ayah)),
-              ButtonSegment(value: RevealMode.waqf, label: Text(t.waqf)),
-            ],
-            selected: {_memo.mode},
-            onSelectionChanged: (s) {
-              _memo.setMode(s.first);
-              widget.prefs.setInt('mode', s.first.index);
-            },
-          ),
-          const Spacer(),
-          _micButton(t, tonal: true),
-          IconButton(
-            tooltip: t.undo,
-            icon: const Icon(Icons.undo),
-            onPressed: shown == 0 ? null : () => _memo.undo(page),
-          ),
-          IconButton(
-            tooltip: t.hideAll,
-            icon: const Icon(Icons.restart_alt),
-            onPressed: shown == 0 ? null : () => _memo.hideAll(page),
-          ),
-          IconButton(
-            tooltip: t.showAll,
-            icon: const Icon(Icons.done_all),
-            onPressed: _memo.isComplete(page)
-                ? null
-                : () => _memo.showAll(page),
-          ),
-        ],
+      // compact icons: six controls on a narrow phone
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style: IconButton.styleFrom(visualDensity: VisualDensity.compact),
+        ),
+        child: Row(
+          children: [
+            SegmentedButton<RevealMode>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: RevealMode.ayah, label: Text(t.ayah)),
+                ButtonSegment(value: RevealMode.waqf, label: Text(t.waqf)),
+              ],
+              selected: {_memo.mode},
+              onSelectionChanged: (s) {
+                _memo.setMode(s.first);
+                widget.prefs.setInt('mode', s.first.index);
+              },
+            ),
+            const Spacer(),
+            _listenButton(t),
+            _micButton(t, tonal: true),
+            IconButton(
+              tooltip: t.undo,
+              icon: const Icon(Icons.undo),
+              onPressed: shown == 0 || _player.active
+                  ? null
+                  : () => _memo.undo(page),
+            ),
+            IconButton(
+              tooltip: t.hideAll,
+              icon: const Icon(Icons.restart_alt),
+              onPressed: shown == 0 || _player.active
+                  ? null
+                  : () => _memo.hideAll(page),
+            ),
+            IconButton(
+              tooltip: t.showAll,
+              icon: const Icon(Icons.done_all),
+              onPressed: _memo.isComplete(page) || _player.active
+                  ? null
+                  : () => _memo.showAll(page),
+            ),
+          ],
+        ),
       ),
     );
   }

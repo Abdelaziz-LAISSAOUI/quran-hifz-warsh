@@ -50,9 +50,23 @@ class S {
           'اضغط للكشف · اضغط مطوَّلًا لتلقي نظرة · زر الرجوع للخروج',
         )
       : _t(
-          'Swipe to turn pages · Back to exit',
-          'اسحب لتقليب الصفحات · زر الرجوع للخروج',
+          'Hold a verse to listen · Swipe to turn pages · Back to exit',
+          'اضغط مطوَّلًا على آية لتستمع إليها · اسحب لتقليب الصفحات · زر الرجوع للخروج',
         );
+
+  // listen to the reciter
+  String get listen => _t('Listen to the reciter', 'استمع إلى القارئ');
+  String get listenStop => _t('Stop', 'إيقاف');
+  String get tapVerseToListen =>
+      _t('Listen, or hold a verse', 'استمع، أو اضغط مطوَّلًا على آية');
+  String get reciterName => _t('Yassin Al-Jazairi', 'ياسين الجزائري');
+  String ayahNumber(int n) => _t('Ayah $n', 'الآية $n');
+  String get play => _t('Play', 'تشغيل');
+  String get pause => _t('Pause', 'إيقاف مؤقت');
+  String get back5 => _t('Back 5 seconds', 'رجوع 5 ثوانٍ');
+  String get forward5 => _t('Forward 5 seconds', 'تقدّم 5 ثوانٍ');
+  String get previousAyah => _t('Previous ayah', 'الآية السابقة');
+  String get nextAyah => _t('Next ayah', 'الآية التالية');
 
   // recite to reveal
   String get recite => _t('Recite to reveal', 'اقرأ لتكشف');
@@ -172,6 +186,10 @@ class S {
   );
   String get pageScans => _t('Page scans', 'صور الصفحات');
   String get ayahPositions => _t('Ayah positions', 'مواضع الآيات');
+  String get recitationAudio => _t(
+    'Recitation: Yassin Al-Jazairi, Warsh',
+    'التلاوة: ياسين الجزائري، رواية ورش',
+  );
   String get recitationModel => _t(
     'Recitation model (tajweed-v2, Hisnlabs)',
     'نموذج التعرف على التلاوة (tajweed-v2، Hisnlabs)',
@@ -259,6 +277,10 @@ class S {
   String get toolRecite => _t(
     'Recite to reveal: the page opens as you recite, offline',
     'اقرأ لتكشف: تنكشف الصفحة وأنت تقرأ، دون إنترنت',
+  );
+  String get toolListen => _t(
+    'Listen to Yassin Al-Jazairi: hold a verse, or tap the headphones',
+    'استمع إلى ياسين الجزائري: اضغط مطوَّلًا على آية، أو على السماعة',
   );
   String get toolsTitle => _t('Your tools', 'أدواتك');
   String get toolsBody => _t(
