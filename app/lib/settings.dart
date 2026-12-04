@@ -220,6 +220,11 @@ class SettingsScreen extends StatelessWidget {
             'https://github.com/neon-x-hub/mushaf-shathili-ayah-masks',
             _open,
           ),
+          _Link(
+            t.recitationModel,
+            'https://huggingface.co/Hisnlabs/tajweed-v2',
+            _open,
+          ),
           const SizedBox(height: 24),
         ],
       ),

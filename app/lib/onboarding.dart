@@ -77,6 +77,28 @@ final _stories = <_Story>[
         _PageDemo(mushaf: m, page: _shortPage, paused: p, script: _Script.peek),
   ),
   _Story(
+    (t) => t.reciteTitle,
+    (t) => t.reciteBody,
+    const Duration(seconds: 9),
+    (m, p) => _PageDemo(
+      mushaf: m,
+      page: _shortPage,
+      paused: p,
+      script: _Script.recite,
+    ),
+  ),
+  _Story(
+    (t) => t.correctTitle,
+    (t) => t.correctBody,
+    const Duration(seconds: 9),
+    (m, p) => _PageDemo(
+      mushaf: m,
+      page: _shortPage,
+      paused: p,
+      script: _Script.mistake,
+    ),
+  ),
+  _Story(
     (t) => t.toolsTitle,
     (t) => t.toolsBody,
     const Duration(seconds: 9),
@@ -346,6 +368,7 @@ class _Tools extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = S.of(context);
     final items = [
+      (Icons.mic, t.toolRecite),
       (Icons.undo, t.toolUndo),
       (Icons.restart_alt, t.toolHide),
       (Icons.done_all, t.toolShow),
@@ -387,7 +410,10 @@ class _Tools extends StatelessWidget {
   }
 }
 
-enum _Script { still, tapAyahs, tapLines, peek, interactive }
+enum _Script { still, tapAyahs, tapLines, peek, recite, mistake, interactive }
+
+/// In the mistake demo: the ayah said wrong (2:3, يُومِنُونَ) and its line.
+const _mistakeAyah = 2;
 
 /// A real mushaf page that plays a scripted demo (or is interactive).
 class _PageDemo extends StatefulWidget {
@@ -413,6 +439,7 @@ class _PageDemoState extends State<_PageDemo> {
   int _tick = 0;
   Offset? _finger; // normalized position of the demo finger
   bool _holding = false;
+  bool _showMistake = false; // the mistake demo's correction card
 
   PageLayout get _page => widget.mushaf.pages[widget.page];
 
@@ -427,6 +454,7 @@ class _PageDemoState extends State<_PageDemo> {
     final step = switch (widget.script) {
       _Script.tapLines => 450,
       _Script.peek => 500,
+      _Script.recite || _Script.mistake => 900,
       _ => 1100,
     };
     if (widget.script != _Script.still &&
@@ -472,6 +500,28 @@ class _PageDemoState extends State<_PageDemo> {
           });
           _memo.setHiding(!hold);
         }
+      case _Script.recite:
+        // lines open one after another, at a reciting pace
+        final next = _memo.firstHidden(_page);
+        if (next == null) {
+          _memo.hideAll(_page); // loop
+        } else {
+          _memo.reveal(_page, [next.id]);
+        }
+      case _Script.mistake:
+        // recite up to 2:3, slip on its first line, then show the correction
+        if (_showMistake) {
+          if (_tick % 5 == 0) {
+            _memo.hideAll(_page); // loop
+            setState(() => _showMistake = false);
+          }
+          return;
+        }
+        final next = _memo.firstHidden(_page);
+        if (next == null) return;
+        final wrong = next.ayahIndex == _mistakeAyah;
+        _memo.reveal(_page, [next.id], mistake: wrong);
+        if (wrong) setState(() => _showMistake = true);
       case _Script.still:
       case _Script.interactive:
         break;
@@ -506,6 +556,14 @@ class _PageDemoState extends State<_PageDemo> {
                     left: _finger!.dx * box.maxWidth - 22,
                     top: _finger!.dy * box.maxHeight - 22,
                     child: _Finger(holding: _holding),
+                  ),
+                if (widget.script == _Script.recite ||
+                    widget.script == _Script.mistake)
+                  Positioned(
+                    left: 10,
+                    right: 10,
+                    bottom: 10,
+                    child: _DemoBar(mistake: _showMistake),
                   ),
               ],
             ),
@@ -542,6 +600,100 @@ class _Finger extends StatelessWidget {
           border: Border.all(color: holding ? _gold : _bg, width: 2),
         ),
       ),
+    ),
+  );
+}
+
+/// The recite bar as the demos show it: listening, or a word to correct.
+class _DemoBar extends StatelessWidget {
+  final bool mistake;
+
+  const _DemoBar({required this.mistake});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    const red = Color(0xFFB3261E);
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      child: Container(
+        key: ValueKey(mistake),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: mistake ? const Color(0xFFF9DEDC) : const Color(0xFFEDF3EE),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8)],
+        ),
+        child: mistake
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    t.demoMistakeWord,
+                    textDirection: TextDirection.rtl,
+                    style: const TextStyle(
+                      color: red,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    t.demoMistakeWhy,
+                    style: const TextStyle(color: red, fontSize: 12),
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  const _Pulse(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      t.reciteListening(null),
+                      style: const TextStyle(color: _bg, fontSize: 14),
+                    ),
+                  ),
+                  const Icon(Icons.stop, color: _bg, size: 20),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// A mic that breathes, as if hearing a voice.
+class _Pulse extends StatefulWidget {
+  const _Pulse();
+
+  @override
+  State<_Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (_, _) => Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white,
+        border: Border.all(color: _bg, width: 1.5 + 4 * _c.value),
+      ),
+      child: const Icon(Icons.mic, size: 16, color: _bg),
     ),
   );
 }

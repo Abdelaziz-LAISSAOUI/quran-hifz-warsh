@@ -163,8 +163,10 @@ class S {
   // settings
   String get language => _t('Language', 'اللغة');
   String get replayIntro => _t('Replay introduction', 'إعادة عرض المقدمة');
-  String get replayIntroSub =>
-      _t('See how memorize mode works again', 'شاهد طريقة وضع الحفظ مرة أخرى');
+  String get replayIntroSub => _t(
+    'See how memorizing and reciting work again',
+    'شاهد طريقة الحفظ والتسميع مرة أخرى',
+  );
   String get sourceCode =>
       _t('Source code on GitHub', 'الكود المصدري على GitHub');
   String get credits => _t(
@@ -173,6 +175,10 @@ class S {
   );
   String get pageScans => _t('Page scans', 'صور الصفحات');
   String get ayahPositions => _t('Ayah positions', 'مواضع الآيات');
+  String get recitationModel => _t(
+    'Recitation model (tajweed-v2, Hisnlabs)',
+    'نموذج التعرف على التلاوة (tajweed-v2، Hisnlabs)',
+  );
 
   // onboarding
   String get close => _t('Close', 'إغلاق');
@@ -214,6 +220,35 @@ class S {
         'and your progress is kept.',
     'اضغط مطوَّلًا لترى الصفحة كاملة. ارفع إصبعك فتُخفى من جديد، '
         'ويبقى تقدّمك محفوظًا.',
+  );
+  String get reciteTitle =>
+      _t('Recite, and the page opens', 'اقرأ، فتنكشف الصفحة');
+  String get reciteBody => _t(
+    'Tap the mic and recite as you normally would. Each line opens as soon '
+        'as you have said it, then the next page. Nobody needs to listen: '
+        'it all happens on your phone, even offline.',
+    'اضغط على الميكروفون واقرأ كعادتك. ينكشف كل سطر بمجرد أن تقرأه، '
+        'ثم الصفحة التالية. لا تحتاج إلى من يسمّع لك: '
+        'كل شيء يجري على هاتفك، حتى دون إنترنت.',
+  );
+  String get correctTitle =>
+      _t('Corrected when you slip', 'يصحّح لك عند الخطأ');
+  String get correctBody => _t(
+    'A skipped, added or changed word, even a harakah, is caught. You see '
+        'the right word and what was heard. Choose how strict it is in '
+        'Settings, or turn it off.',
+    'تُكتشف الكلمة المتروكة أو الزائدة أو المتغيرة، حتى الحركة. ترى '
+        'الكلمة الصحيحة وما سُمع منك. اختر درجة الدقة من الإعدادات، '
+        'أو أوقفها.',
+  );
+  String get demoMistakeWord => 'يُومِنُونَ';
+  String get demoMistakeWhy => _t(
+    'Heard: يُومَنُونَ  ·  fatha instead of kasra',
+    'سُمِع: يُومَنُونَ  ·  فتحة بدل كسرة',
+  );
+  String get toolRecite => _t(
+    'Recite to reveal: lines open as you recite',
+    'اقرأ لتكشف: تنكشف الأسطر وأنت تقرأ',
   );
   String get toolsTitle => _t('Your tools', 'أدواتك');
   String get toolsBody => _t(
