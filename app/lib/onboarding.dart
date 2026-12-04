@@ -440,6 +440,7 @@ class _PageDemoState extends State<_PageDemo> {
   Offset? _finger; // normalized position of the demo finger
   bool _holding = false;
   bool _showMistake = false; // the mistake demo's correction card
+  int _mistakeTicks = 0; // how long it has been shown
 
   PageLayout get _page => widget.mushaf.pages[widget.page];
 
@@ -511,8 +512,9 @@ class _PageDemoState extends State<_PageDemo> {
       case _Script.mistake:
         // recite up to 2:3, slip on its first line, then show the correction
         if (_showMistake) {
-          if (_tick % 5 == 0) {
-            _memo.hideAll(_page); // loop
+          // leave the correction in view for a few seconds, then loop
+          if (++_mistakeTicks >= 5) {
+            _memo.hideAll(_page);
             setState(() => _showMistake = false);
           }
           return;
@@ -521,7 +523,12 @@ class _PageDemoState extends State<_PageDemo> {
         if (next == null) return;
         final wrong = next.ayahIndex == _mistakeAyah;
         _memo.reveal(_page, [next.id], mistake: wrong);
-        if (wrong) setState(() => _showMistake = true);
+        if (wrong) {
+          setState(() {
+            _showMistake = true;
+            _mistakeTicks = 0;
+          });
+        }
       case _Script.still:
       case _Script.interactive:
         break;

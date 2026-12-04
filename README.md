@@ -11,6 +11,12 @@ listen to you.
 (Android 7+, arm64). Try it on the surahs you know and
 [tell us how it went](https://github.com/Abdelaziz-LAISSAOUI/quran-hifz-warsh/issues).
 
+<p align="center">
+  <img src="docs/intro/6-recite.gif" width="240" alt="Lines open as you recite">
+  &nbsp;
+  <img src="docs/intro/7-corrected.gif" width="240" alt="A mistake: the right word and what was heard">
+</p>
+
 ## What it offers
 
 - **The real mushaf page.** Verses are hidden on the actual page scan, one block
@@ -43,35 +49,67 @@ listen to you.
 ## A quick tour
 
 This is the introduction the app shows on first launch (replay it any time
-from Settings). Each step plays a live demo on a real mushaf page.
+from Settings), recorded on a phone. Each step plays a live demo on a real
+mushaf page.
 
-1. **Hifz.** Memorize and revise the Quran on the pages you know.
-   *Mushaf Al-Shathili · Warsh 'an Nafi'.*
-2. **Every page starts hidden.** Each block is a piece of a line, with a break
-   wherever a verse ends. The shape of the page stays, so your visual memory
-   can do its work.
-3. **Recite, then tap.** Recite the highlighted verse from memory, then tap
-   anywhere on the page to check yourself. The next verse lights up.
-4. **Long verse? Go line by line.** Switch to Line mode to reveal one line at a
-   time, even for a verse that fills the whole page.
-5. **Stuck? Hold to peek.** Press and hold to see the whole page. Let go and it
-   hides again, and your progress is kept.
-6. **Recite, and the page opens.** Tap the mic and recite as you normally
-   would. Each line opens as soon as you have said it, then the next page.
-   Nobody needs to listen: it all happens on your phone, even offline.
-7. **Corrected when you slip.** A skipped, added or changed word, even a
-   harakah, is caught. You see the right word and what was heard. Choose how
-   strict it is in Settings, or turn it off.
-8. **Your tools.** Swipe to turn pages, right to left like a printed mushaf.
-   - 🎙 Recite to reveal: lines open as you recite
-   - ↶ Undo the last reveal
-   - ⟲ Hide the page again
-   - ✓✓ Show the whole page
-   - 👁 Switch between memorizing and plain reading
-   - 📖 Jump to any surah
-   - ⛶ Full screen: just you and the page
-9. **Your turn.** Tap the page to reveal the start of Al-Baqarah, verse by
-   verse.
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/intro/1-welcome.gif" width="240" alt="Hifz"><br>
+      <b>1. Hifz</b><br>
+      Memorize and revise the Quran on the pages you know.<br><i>Mushaf Al-Shathili · Warsh 'an Nafi'.</i>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/intro/2-hidden.gif" width="240" alt="Every page starts hidden"><br>
+      <b>2. Every page starts hidden</b><br>
+      Each block is a piece of a line, with a break wherever a verse ends. The shape of the page stays, so your visual memory can do its work.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/intro/3-tap.gif" width="240" alt="Recite, then tap"><br>
+      <b>3. Recite, then tap</b><br>
+      Recite the highlighted verse from memory, then tap anywhere on the page to check yourself. The next verse lights up.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/intro/4-line.gif" width="240" alt="Long verse? Go line by line"><br>
+      <b>4. Long verse? Go line by line</b><br>
+      Switch to Line mode to reveal one line at a time, even for a verse that fills the whole page.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/intro/5-peek.gif" width="240" alt="Stuck? Hold to peek"><br>
+      <b>5. Stuck? Hold to peek</b><br>
+      Press and hold to see the whole page. Let go and it hides again, and your progress is kept.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/intro/6-recite.gif" width="240" alt="Recite, and the page opens"><br>
+      <b>6. Recite, and the page opens</b><br>
+      Tap the mic and recite as you normally would. Each line opens as soon as you have said it, then the next page. Nobody needs to listen: it all happens on your phone, even offline.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/intro/7-corrected.gif" width="240" alt="Corrected when you slip"><br>
+      <b>7. Corrected when you slip</b><br>
+      A skipped, added or changed word, even a harakah, is caught. You see the right word and what was heard. Choose how strict it is in Settings, or turn it off.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/intro/8-tools.png" width="240" alt="Your tools"><br>
+      <b>8. Your tools</b><br>
+      Swipe to turn pages, right to left like a printed mushaf. Recite to reveal, undo, hide or show the page, switch to plain reading, jump to any surah, full screen.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/intro/9-your-turn.gif" width="240" alt="Your turn"><br>
+      <b>9. Your turn</b><br>
+      Tap the page to reveal the start of Al-Baqarah, verse by verse.
+    </td>
+  </tr>
+</table>
+
+Mistake detection is set in **Settings**: turn it on or off, choose how strict
+it is, and whether a mistake stops you or is marked in red as you go on.
+
+<p align="center"><img src="docs/intro/settings.png" width="240" alt="Settings: detect mistakes, how strict, what happens on a mistake"></p>
 
 ## بالعربية
 
@@ -127,6 +165,7 @@ app/            Flutter app (Android)
 tools/build_data.py   builds data/layout.json and copies assets into the app
 spike/tajweed/        model download (setup.sh), Warsh phonetic reference
                       (build_reference.py), desktop recorder and checker
+docs/intro/           README GIFs and screenshots, recorded from the app's introduction
 source/               upstream data (git clones, not ours)
 data/layout.json      compact layout: 606 pages, 6236 ayahs (~0.5 MB, 65 KB gzipped)
 ```
