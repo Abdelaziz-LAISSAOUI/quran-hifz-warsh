@@ -411,11 +411,8 @@ class _Tools extends StatelessWidget {
       (Icons.mic, t.toolRecite),
       if (canListen) (Icons.headphones, t.toolListen),
       (Icons.undo, t.toolUndo),
-      (Icons.restart_alt, t.toolHide),
-      (Icons.done_all, t.toolShow),
-      (Icons.visibility_off, t.toolEye),
       (Icons.menu_book_outlined, t.toolIndex),
-      (Icons.fullscreen, t.toolFullscreen),
+      (Icons.more_vert, t.toolMore),
     ];
     // shrinks to fit a short screen instead of running into the title
     return LayoutBuilder(

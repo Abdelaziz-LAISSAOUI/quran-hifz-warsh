@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('full screen: enter, reveal, undo, back exits, page kept', (
+  testWidgets('always full screen: dock below the page, the rest in more', (
     t,
   ) async {
     t.view.physicalSize = const Size(412, 892) * 2;
@@ -38,22 +38,17 @@ void main() {
       await t.pump();
     }
     await t.pumpAndSettle();
-    expect(find.textContaining('·  11'), findsOneWidget); // page 11 in app bar
 
-    // enter
-    await t.tap(find.byTooltip('Full screen'));
-    await t.pump();
-    expect(find.byType(AppBar), findsNothing);
-    expect(find.text('Ayah'), findsNothing); // bottom controls hidden
-    expect(find.byTooltip('Exit full screen'), findsOneWidget);
-    expect(find.textContaining('·  11'), findsOneWidget); // same page, in pill
-    expect(
-      find.textContaining('Tap to reveal'),
-      findsOneWidget,
-    ); // first-time hint
     expect(modes.last, 'SystemUiMode.immersiveSticky');
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.textContaining('·  11'), findsOneWidget); // page 11 in dock
 
-    // tap the page to reveal, then undo from the pill
+    // the page ends above the dock
+    final dockTop = t.getTopLeft(find.byTooltip('More')).dy;
+    final pageBottom = t.getBottomLeft(find.byType(PageView)).dy;
+    expect(pageBottom, lessThan(dockTop));
+
+    // tap the page to reveal, then undo from the dock
     final undo = find.byTooltip('Undo');
     IconButton undoButton() => t.widget<IconButton>(
       find.ancestor(of: undo, matching: find.byType(IconButton)),
@@ -66,26 +61,24 @@ void main() {
     await t.pump();
     expect(undoButton().onPressed, isNull);
 
-    // the pill fades but stays usable; the hint goes away
-    await t.pump(const Duration(seconds: 7));
-    await t.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('Tap to reveal'), findsNothing);
-
-    // back exits full screen instead of leaving the app
-    final handled = await t.binding.handlePopRoute();
-    await t.pump();
-    expect(handled, isTrue);
-    expect(find.byType(AppBar), findsOneWidget);
-    expect(find.byType(ReaderScreen), findsOneWidget);
-    expect(find.textContaining('·  11'), findsOneWidget);
-    expect(modes.last, 'SystemUiMode.edgeToEdge');
-
-    // second time: no hint
-    await t.tap(find.byTooltip('Full screen'));
-    await t.pump();
-    expect(find.textContaining('Tap to reveal'), findsNothing);
-    await t.tap(find.byTooltip('Exit full screen'));
+    // more: uncover the whole page
+    await t.tap(find.byTooltip('More'));
     await t.pumpAndSettle();
-    expect(find.byType(AppBar), findsOneWidget);
+    expect(find.text('Settings & help'), findsOneWidget);
+    await t.tap(find.text('Show all'));
+    await t.pumpAndSettle();
+    expect(undoButton().onPressed, isNotNull);
+
+    // more: reading mode takes undo and the mic out of the dock
+    await t.tap(find.byTooltip('More'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Reading mode'));
+    await t.pumpAndSettle();
+    expect(find.text('Ayah'), findsNothing); // ayah / waqf only to memorize
+    Navigator.of(t.element(find.text('Reading mode'))).pop();
+    await t.pumpAndSettle();
+    expect(undo, findsNothing);
+    expect(find.byTooltip('Recite to reveal'), findsNothing);
+    expect(find.textContaining('·  11'), findsOneWidget); // same page
   });
 }

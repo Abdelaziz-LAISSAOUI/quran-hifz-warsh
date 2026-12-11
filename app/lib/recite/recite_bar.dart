@@ -1,6 +1,6 @@
-// The bar over the bottom of the page while reciting: listening, a mistake to
-// correct, or an error. The page stays visible so lines can open as they are
-// recited.
+// While reciting: a slim row in the dock below the page (listening, or an
+// error), and a card that rises above the dock only to show a mistake. The
+// page stays visible so lines can open as they are recited.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -11,51 +11,72 @@ import 'session.dart';
 class ReciteBar extends StatelessWidget {
   final ReciteSession session;
 
-  const ReciteBar({super.key, required this.session});
+  /// false: the slim row that takes the dock's place while reciting.
+  /// true: the card that rises above the dock to show a mistake, and is
+  /// empty otherwise.
+  final bool card;
+
+  const ReciteBar({super.key, required this.session, this.card = false});
 
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final isMistake = session.state == ReciteState.mistake;
     return Directionality(
       textDirection: t.ar ? TextDirection.rtl : TextDirection.ltr,
-      child: Material(
-        elevation: 6,
-        color: isMistake ? scheme.errorContainer : scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
-        child: AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
-            child: switch (session.state) {
-              ReciteState.off => const SizedBox.shrink(),
-              ReciteState.preparing => _row([
-                const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(t.recitePreparing)),
-                _stop(t),
-              ]),
-              ReciteState.listening => _listening(t, scheme),
-              ReciteState.mistake => _mistake(t, scheme),
-              ReciteState.error => _row([
-                Icon(Icons.error_outline, color: scheme.error),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(switch (session.error) {
-                    ReciteError.model => t.reciteModelError,
-                    ReciteError.permission => t.reciteNoPermission,
-                    _ => t.reciteFailed,
-                  }),
-                ),
-                TextButton(onPressed: session.stop, child: Text(t.close)),
-              ]),
-            },
-          ),
+      child: card ? _card(t, scheme) : _dock(t, scheme),
+    );
+  }
+
+  Widget _dock(S t, ColorScheme scheme) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
+    child: switch (session.state) {
+      ReciteState.off => const SizedBox.shrink(),
+      ReciteState.preparing => _row([
+        const SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(strokeWidth: 2.5),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Text(t.recitePreparing)),
+        _stop(t),
+      ]),
+      // stopped on a mistake: the card above says what and how to go on
+      ReciteState.listening || ReciteState.mistake => _listeningRow(t, scheme),
+      ReciteState.error => _row([
+        Icon(Icons.error_outline, color: scheme.error),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(switch (session.error) {
+            ReciteError.model => t.reciteModelError,
+            ReciteError.permission => t.reciteNoPermission,
+            _ => t.reciteFailed,
+          }),
+        ),
+        TextButton(onPressed: session.stop, child: Text(t.close)),
+      ]),
+    },
+  );
+
+  Widget _card(S t, ColorScheme scheme) {
+    final isMistake = session.state == ReciteState.mistake;
+    final last = session.mistake;
+    final Widget? body = isMistake
+        ? _mistake(t, scheme)
+        : session.state == ReciteState.listening && last != null
+        ? _lastMistake(t, scheme, last)
+        : null;
+    if (body == null) return const SizedBox.shrink();
+    return Material(
+      elevation: 6,
+      color: isMistake ? scheme.errorContainer : scheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
+          child: body,
         ),
       ),
     );
@@ -88,26 +109,20 @@ class ReciteBar extends StatelessWidget {
     );
   }
 
-  Widget _listening(S t, ColorScheme scheme) {
-    final last = session.mistake;
-    if (last == null) return _listeningRow(t, scheme);
-    // marking and going on: the last mistake stays in view, with its reason
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _listeningRow(t, scheme),
-        const Divider(height: 12),
-        Text(
-          t.reciteLastMistake(
-            last.next == null ? last.word : '${last.word} ${last.next} …',
-          ),
-          style: TextStyle(color: scheme.error, fontSize: 16),
+  /// Marking and going on: the last mistake stays in view, with its reason.
+  Widget _lastMistake(S t, ColorScheme scheme, ReciteMistake last) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        t.reciteLastMistake(
+          last.next == null ? last.word : '${last.word} ${last.next} …',
         ),
-        _why(t, last, scheme.error, size: 13),
-      ],
-    );
-  }
+        style: TextStyle(color: scheme.error, fontSize: 16),
+      ),
+      _why(t, last, scheme.error, size: 13),
+    ],
+  );
 
   Widget _listeningRow(S t, ColorScheme scheme) {
     final mic = session.recorder.mic;

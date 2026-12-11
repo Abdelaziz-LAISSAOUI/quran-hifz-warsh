@@ -42,22 +42,7 @@ class S {
   String get undo => _t('Undo', 'تراجع');
   String get hideAll => _t('Hide all', 'إخفاء الكل');
   String get showAll => _t('Show all', 'إظهار الكل');
-  String get fullscreen => _t('Full screen', 'ملء الشاشة');
-  String get exitFullscreen => _t('Exit full screen', 'الخروج من ملء الشاشة');
-  String fullscreenHint(bool memorizing, {bool listen = true}) => memorizing
-      ? _t(
-          'Tap to reveal · Hold to peek · Back to exit',
-          'اضغط للكشف · اضغط مطوَّلًا لتلقي نظرة · زر الرجوع للخروج',
-        )
-      : !listen
-      ? _t(
-          'Swipe to turn pages · Back to exit',
-          'اسحب لتقليب الصفحات · زر الرجوع للخروج',
-        )
-      : _t(
-          'Hold a verse to listen · Swipe to turn pages · Back to exit',
-          'اضغط مطوَّلًا على آية لتستمع إليها · اسحب لتقليب الصفحات · زر الرجوع للخروج',
-        );
+  String get more => _t('More', 'المزيد');
 
   // listen to the reciter
   String get listen => _t('Listen to the reciter', 'استمع إلى القارئ');
@@ -294,14 +279,10 @@ class S {
     'اسحب لتقليب الصفحات كما في المصحف المطبوع.',
   );
   String get toolUndo => _t('Undo the last reveal', 'التراجع عن آخر كشف');
-  String get toolHide => _t('Hide the page again', 'إخفاء الصفحة من جديد');
-  String get toolShow => _t('Show the whole page', 'إظهار الصفحة كاملة');
-  String get toolEye => _t(
-    'Switch between memorizing and plain reading',
-    'التبديل بين وضع الحفظ والقراءة',
+  String get toolMore => _t(
+    'More: memorize or read, ayah or waqf, cover or uncover, settings',
+    'المزيد: حفظ أو قراءة، آية أو وقف، إخفاء أو إظهار، الإعدادات',
   );
-  String get toolFullscreen =>
-      _t('Full screen: just you and the page', 'ملء الشاشة: أنت والصفحة فقط');
   String get toolIndex => _t('Jump to any surah', 'الانتقال إلى أي سورة');
   String get tryTitle => _t('Your turn', 'دورك الآن');
   String get tryBody => _t(

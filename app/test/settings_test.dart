@@ -28,7 +28,9 @@ void main() {
     }
     await t.pump(const Duration(seconds: 1)); // finish the route transition
 
-    await t.tap(find.byTooltip('الإعدادات والمساعدة'));
+    await t.tap(find.byTooltip('المزيد'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('الإعدادات والمساعدة'));
     await t.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(find.text('الكود المصدري على GitHub'), findsOneWidget);

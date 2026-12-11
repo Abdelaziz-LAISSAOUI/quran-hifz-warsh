@@ -138,8 +138,8 @@ class MushafPageView extends StatefulWidget {
   /// Called on every tap, before the reveal logic (e.g. to wake overlays).
   final VoidCallback? onTap;
 
-  /// Takes the tap instead of the reveal when it returns true (e.g. to
-  /// show or hide the player while listening).
+  /// Takes the tap instead of the reveal when it returns true (e.g. while
+  /// listening, when the reciter decides what shows).
   final bool Function()? onTapInstead;
 
   /// In reading mode, a long press on an ayah: its index in the page.
@@ -154,7 +154,12 @@ class MushafPageView extends StatefulWidget {
     this.onTap,
     this.onAyahHold,
     this.onTapInstead,
+    this.fill = false,
   });
+
+  /// Stretch the page over all the space given instead of keeping the
+  /// scan's proportions (full screen). Masks are fractions, so they follow.
+  final bool fill;
 
   @override
   State<MushafPageView> createState() => _MushafPageViewState();
@@ -188,39 +193,38 @@ class _MushafPageViewState extends State<MushafPageView> {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: AspectRatio(
-        aspectRatio: widget.mushaf.aspect,
-        child: LayoutBuilder(
-          builder: (context, box) => GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (d) => _tap(d.localPosition, box.biggest),
-            onLongPressStart: (d) => _hold(d.localPosition, box.biggest),
-            onLongPressEnd: (_) => widget.controller.setPeeking(false),
-            onLongPressCancel: () => widget.controller.setPeeking(false),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  'assets/pages/${widget.page.image}',
-                  fit: BoxFit.fill,
-                  filterQuality: FilterQuality.medium,
-                  gaplessPlayback: true,
-                ),
-                ListenableBuilder(
-                  listenable: widget.controller,
-                  builder: (context, _) => CustomPaint(
-                    painter: _MaskPainter(
-                      page: widget.page,
-                      controller: widget.controller,
-                    ),
-                  ),
-                ),
-              ],
+    final page = LayoutBuilder(
+      builder: (context, box) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => _tap(d.localPosition, box.biggest),
+        onLongPressStart: (d) => _hold(d.localPosition, box.biggest),
+        onLongPressEnd: (_) => widget.controller.setPeeking(false),
+        onLongPressCancel: () => widget.controller.setPeeking(false),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/pages/${widget.page.image}',
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.medium,
+              gaplessPlayback: true,
             ),
-          ),
+            ListenableBuilder(
+              listenable: widget.controller,
+              builder: (context, _) => CustomPaint(
+                painter: _MaskPainter(
+                  page: widget.page,
+                  controller: widget.controller,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
+    );
+    if (widget.fill) return page;
+    return Center(
+      child: AspectRatio(aspectRatio: widget.mushaf.aspect, child: page),
     );
   }
 }
