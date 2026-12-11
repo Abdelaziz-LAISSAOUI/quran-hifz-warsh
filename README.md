@@ -65,7 +65,10 @@ it on the surahs you know and
   what you hear.
 - **Tap to reveal too.** Reveal by ayah, or waqf by waqf (up to the next ص)
   for long verses. Hold to peek at just what comes next, undo, hide or show
-  all, full screen, surah index.
+  all, surah index.
+- **The page fills the phone.** Always full screen, the page below the
+  selfie camera and every control in one bar under it, so nothing covers a
+  line while you recite.
 - **Arabic and English**, with a short illustrated introduction on first launch.
 
 ## A quick tour
@@ -118,7 +121,7 @@ mushaf page.
     <td width="33%" valign="top">
       <img src="docs/intro/8-tools.png" width="240" alt="Your tools"><br>
       <b>8. Your tools</b><br>
-      Swipe to turn pages, right to left like a printed mushaf. Recite to reveal (offline), listen to Shaykh Yassin Al-Jazairi (hold a verse, or tap the headphones), undo, hide or show the page, switch to plain reading, jump to any surah, full screen.
+      Swipe to turn pages, right to left like a printed mushaf. Recite to reveal (offline), listen to Shaykh Yassin Al-Jazairi (hold a verse, or tap the headphones), undo, jump to any surah, and under ⋮ hide or show the page, switch to plain reading, settings.
     </td>
     <td width="33%" valign="top">
       <img src="docs/intro/9-your-turn.gif" width="240" alt="Your turn"><br>
@@ -286,9 +289,12 @@ flutter test tool/gen_icons_test.dart   # regenerate logo / launcher icons
 - **Press and hold** to peek at the next unit only; letting go hides it again.
 - Recite to reveal opens each block once its words are said; a stretch
   between two waqfs opens exactly on its waqf word.
-- Undo / hide all / show all from the bottom bar. Tapping after the page is
-  fully revealed moves on to the next page.
-- The eye icon switches between memorize and plain reading.
+- Undo is in the bar below the page; hide all and show all are under ⋮
+  (more). Tapping after the page is fully revealed moves on to the next
+  page.
+- ⋮ (more) switches between memorize and plain reading, and between ayah
+  and waqf.
+- Tap the surah and page in the bar to jump to any surah.
 - The headphones play Shaykh Yassin Al-Jazairi from the next hidden ayah; each ayah
   is revealed as it starts (undo, hide all and show all wait until you stop
   listening). In reading mode, hold any verse to play from it. While
