@@ -332,7 +332,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       itemCount: _mushaf.pages.length,
                       onPageChanged: _onPageChanged,
                       itemBuilder: (context, i) => MushafPageView(
-                        fill: true,
                         mushaf: _mushaf,
                         page: _mushaf.pages[i],
                         controller: _memo,

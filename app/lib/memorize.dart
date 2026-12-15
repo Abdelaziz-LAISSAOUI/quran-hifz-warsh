@@ -154,12 +154,7 @@ class MushafPageView extends StatefulWidget {
     this.onTap,
     this.onAyahHold,
     this.onTapInstead,
-    this.fill = false,
   });
-
-  /// Stretch the page over all the space given instead of keeping the
-  /// scan's proportions (full screen). Masks are fractions, so they follow.
-  final bool fill;
 
   @override
   State<MushafPageView> createState() => _MushafPageViewState();
@@ -222,7 +217,7 @@ class _MushafPageViewState extends State<MushafPageView> {
         ),
       ),
     );
-    if (widget.fill) return page;
+    // Never stretched: the page keeps the printed shape it is memorized by.
     return Center(
       child: AspectRatio(aspectRatio: widget.mushaf.aspect, child: page),
     );

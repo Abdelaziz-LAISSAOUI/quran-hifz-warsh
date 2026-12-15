@@ -66,9 +66,9 @@ it on the surahs you know and
 - **Tap to reveal too.** Reveal by ayah, or waqf by waqf (up to the next ص)
   for long verses. Hold to peek at just what comes next, undo, hide or show
   all, surah index.
-- **The page fills the phone.** Always full screen, the page below the
-  selfie camera and every control in one bar under it, so nothing covers a
-  line while you recite.
+- **Just the page.** Always full screen, the page in its printed shape
+  (never stretched, so you memorize the real page) and every control in one
+  bar under it, so nothing covers a line while you recite.
 - **Arabic and English**, with a short illustrated introduction on first launch.
 
 ## A quick tour
